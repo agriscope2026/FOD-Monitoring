@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create dashboard user</title>
+  <style>
+    body { font-family: "Segoe UI", system-ui, sans-serif; background: #f3f4f1; color: #1b1f1c; margin: 0; }
+    header { background: #0a6b34; color: #fff; padding: 14px 24px; border-bottom: 4px solid #f39a1e; }
+    header h1 { margin: 0; font-size: 18px; }
+    main { max-width: 640px; margin: 24px auto; background: #fff; border: 1px solid #d9ddd6; border-radius: 6px; padding: 20px 24px; }
+    label { display: block; font-size: 13px; font-weight: 600; color: #5d655f; margin: 12px 0 4px; }
+    input { width: 100%; box-sizing: border-box; font: inherit; padding: 8px 10px; border: 1px solid #d9ddd6; border-radius: 4px; }
+    button { margin-top: 16px; font: inherit; font-weight: 600; background: #0a6b34; color: #fff; border: 0; border-radius: 4px; padding: 9px 16px; cursor: pointer; }
+    textarea { width: 100%; box-sizing: border-box; margin-top: 8px; font: 12.5px Consolas, monospace; padding: 10px; border: 1px solid #d9ddd6; border-radius: 4px; min-height: 70px; }
+    .note { font-size: 13px; color: #5d655f; }
+    .err { color: #b42318; font-size: 13px; }
+    ol { padding-left: 20px; font-size: 13.5px; }
+  </style>
+</head>
+<body>
+  <header><h1>FOD Monitoring Dashboard — create a user</h1></header>
+  <main>
+    <p class="note">Nothing you type here is sent anywhere. The password is turned into a salted hash in this browser,
+      and only the hash goes into the config file.</p>
+    <form id="f">
+      <label for="u">Username (lowercase, no spaces)</label>
+      <input id="u" required pattern="[a-z0-9._-]+" autocomplete="off">
+      <label for="n">Full name (shown in the header)</label>
+      <input id="n" required autocomplete="off">
+      <label for="p">Password (at least 10 characters)</label>
+      <input id="p" type="password" required minlength="10" autocomplete="new-password">
+      <label for="p2">Repeat password</label>
+      <input id="p2" type="password" required minlength="10" autocomplete="new-password">
+      <button type="submit">Generate entry</button>
+      <p id="err" class="err" hidden></p>
+    </form>
+    <div id="out" hidden>
+      <label for="line">Copy this line</label>
+      <textarea id="line" readonly></textarea>
+      <ol>
+        <li>Open <code>assets/js/config.js</code>.</li>
+        <li>Paste the line inside <code>users: [ … ]</code> (one line per user). To change a password, replace that user's line.</li>
+        <li>Bump the <code>?v=</code> number in <code>index.html</code>, then commit and push.</li>
+      </ol>
+    </div>
+  </main>
+  <script>
+    const ITERATIONS = 150000; // must match config.auth.iterations
+    const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    document.getElementById("f").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const err = document.getElementById("err");
+      const u = document.getElementById("u").value.trim().toLowerCase();
+      const n = document.getElementById("n").value.trim();
+      const p = document.getElementById("p").value;
+      err.hidden = true;
+      if (p !== document.getElementById("p2").value) {
+        err.textContent = "The two passwords don't match.";
+        err.hidden = false;
+        return;
+      }
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(p), "PBKDF2", false, ["deriveBits"]);
+      const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: ITERATIONS }, key, 256);
+      const esc = (s) => s.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+      document.getElementById("line").value =
+        `{ username: "${esc(u)}", name: "${esc(n)}", salt: "${hex(salt)}", hash: "${hex(bits)}" },`;
+      document.getElementById("out").hidden = false;
+      document.getElementById("p").value = document.getElementById("p2").value = "";
+    });
+  </script>
+</body>
+</html>

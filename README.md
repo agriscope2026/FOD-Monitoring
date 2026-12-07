@@ -41,6 +41,19 @@ quantity, amount, beneficiaries (male/female), groups and month.
 
 Click **User guide** in the header (it also opens automatically on a person's first visit). The **Showing** bar under the filters, and the tag on each chart, always state which period, program, province and other filters are applied.
 
+## Login
+
+The dashboard opens with a sign-in screen (`assets/js/auth.js`). Accounts are listed in `config.js` under `auth.users`
+as a salted PBKDF2 hash, never the password itself.
+
+- **Add a user / change a password:** open `tools/make-user.html` in a browser, fill in the form, paste the generated line
+  into `auth.users`, bump `?v=` in `index.html`, commit and push.
+- **Remove a user:** delete their line. Anyone signed in with that account is signed out on their next visit.
+- Sessions last 12 hours, or 7 days with "Keep me signed in".
+
+**Limits:** this is a convenience gate, not real security. The site's files, including the published sheet link, can still be
+read by someone who looks at the page source. Use real server-side accounts when data entry moves into our own system.
+
 ## Moving to our own system later
 
 Only `assets/js/data-source.js` touches the source. Replace `fetchRaw()`/`normalize()` with a call to the new API

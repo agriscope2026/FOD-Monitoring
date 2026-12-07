@@ -4,14 +4,34 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FOD Monitoring Dashboard</title>
-  <link rel="stylesheet" href="assets/css/styles.css?v=5">
+  <link rel="stylesheet" href="assets/css/styles.css?v=6">
   <script>if (localStorage.getItem("fod-theme") === "dark") document.documentElement.dataset.theme = "dark";</script>
 </head>
 <body>
+  <section id="login" class="login" hidden>
+    <form id="login-form" class="login-card" autocomplete="on">
+      <div class="login-brand">
+        <img src="assets/img/da-da-car-logo.png?v=6" alt="Department of Agriculture and DA – Cordillera Administrative Region logos">
+        <span class="org">Department of Agriculture · Cordillera Administrative Region</span>
+        <h1>FOD Monitoring Dashboard</h1>
+        <p>Sign in to continue</p>
+      </div>
+      <label for="login-user">Username</label>
+      <input id="login-user" name="username" autocomplete="username" required autocapitalize="off" spellcheck="false">
+      <label for="login-pass">Password</label>
+      <input id="login-pass" name="password" type="password" autocomplete="current-password" required>
+      <label class="remember"><input id="login-remember" type="checkbox"> Keep me signed in on this computer</label>
+      <p id="login-error" class="login-error" role="alert" hidden></p>
+      <button id="login-submit" type="submit" class="btn primary">Sign in</button>
+      <p class="login-help">No account or forgot your password? Ask the FOD dashboard administrator.</p>
+    </form>
+  </section>
+
+  <div id="app" hidden>
   <header class="appbar">
     <div class="wrap appbar-inner">
       <div class="brand">
-        <img class="brand-logo" src="assets/img/da-da-car-logo.png?v=5" alt="Department of Agriculture and DA – Cordillera Administrative Region logos" onerror="this.hidden=true">
+        <img class="brand-logo" src="assets/img/da-da-car-logo.png?v=6" alt="Department of Agriculture and DA – Cordillera Administrative Region logos" onerror="this.hidden=true">
         <div class="brand-text">
           <span class="org">Department of Agriculture · Cordillera Administrative Region</span>
           <h1 id="title">FOD Monitoring Dashboard</h1>
@@ -21,6 +41,7 @@
       <div class="appbar-actions">
         <button id="guide-open" type="button" class="btn ghost">User guide</button>
         <button id="theme" type="button" class="btn ghost" aria-pressed="false">Dark mode</button>
+        <span class="user"><span id="user-name"></span><button id="sign-out" type="button" class="btn ghost">Sign out</button></span>
       </div>
     </div>
   </header>
@@ -94,6 +115,7 @@
 
     <footer class="foot">Field Operations Division · Data from the FOD monitoring sheet</footer>
   </main>
+  </div>
 
   <dialog id="guide" class="guide" aria-labelledby="guide-title">
     <header class="guide-head">
@@ -145,10 +167,11 @@
     </div>
   </dialog>
 
-  <script src="assets/js/config.js?v=5"></script>
-  <script src="assets/js/csv.js?v=5"></script>
-  <script src="assets/js/data-source.js?v=5"></script>
-  <script src="assets/js/charts.js?v=5"></script>
-  <script src="assets/js/app.js?v=5"></script>
+  <script src="assets/js/config.js?v=6"></script>
+  <script src="assets/js/auth.js?v=6"></script>
+  <script src="assets/js/csv.js?v=6"></script>
+  <script src="assets/js/data-source.js?v=6"></script>
+  <script src="assets/js/charts.js?v=6"></script>
+  <script src="assets/js/app.js?v=6"></script>
 </body>
 </html>

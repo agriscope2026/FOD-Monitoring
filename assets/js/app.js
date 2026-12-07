@@ -498,11 +498,6 @@
     guide.addEventListener("click", (e) => {
       if (e.target === guide) guide.close(); // click on backdrop
     });
-    // Show the guide once to first-time visitors.
-    if (!localStorage.getItem("fod-guide-seen")) {
-      localStorage.setItem("fod-guide-seen", "1");
-      guide.showModal();
-    }
 
     $("#table").addEventListener("click", (e) => {
       const btn = e.target.closest("button[data-expand]");
@@ -529,6 +524,14 @@
       renderTable(filtered());
       $(".table-scroll").scrollTop = 0;
     });
-    refresh();
+    // Load data only after sign-in (see auth.js).
+    window.FOD.auth.whenAuthenticated(() => {
+      // Show the guide once to first-time users, after they sign in.
+      if (!localStorage.getItem("fod-guide-seen")) {
+        localStorage.setItem("fod-guide-seen", "1");
+        guide.showModal();
+      }
+      refresh();
+    });
   });
 })();

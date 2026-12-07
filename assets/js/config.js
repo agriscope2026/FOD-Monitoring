@@ -34,6 +34,17 @@ window.FOD.config = {
   // The sheet's AMOUNT column is entered in thousands of pesos (1,063.50 = ₱1,063,500).
   amountMultiplier: 1000,
 
+  // Simple login (see assets/js/auth.js — a convenience gate, not real security).
+  // Add or change accounts with tools/make-user.html and paste the generated entry here.
+  auth: {
+    iterations: 150000, // PBKDF2-SHA-256 rounds; must match tools/make-user.html
+    sessionHours: 12, // signed-in time without "Keep me signed in"
+    rememberDays: 7, // signed-in time with "Keep me signed in"
+    users: [
+      { username: "admin", name: "Administrator", salt: "9d54355a764dd78afa78e5d3578958e7", hash: "cc5d798e5c10a87d5cb2eeb458755a519931687d67a281c7cc08fcf30d89f8f6" },
+    ],
+  },
+
   pageSize: 50,
   cacheKey: "fod-monitoring-cache-v2",
 };
