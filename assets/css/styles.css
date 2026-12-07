@@ -87,7 +87,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 .grid { display: grid; gap: 16px; }
 .kpis { grid-template-columns: 1.4fr repeat(4, 1fr); margin-bottom: 16px; }
 .two { grid-template-columns: 1fr 1fr; margin-bottom: 16px; }
-.kpis2 { grid-template-columns: repeat(3, 1fr); margin-bottom: 16px; }
+.kpis2 { grid-template-columns: repeat(2, 1fr); margin-bottom: 16px; }
 .one { margin-bottom: 16px; }
 @media (max-width: 1000px) {
   .kpis { grid-template-columns: repeat(2, 1fr); }

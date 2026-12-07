@@ -279,7 +279,6 @@
     const tAmt = sum(rows, "targetAmount"), aAmt = sum(rows, "accomplishedAmount");
     const tBen = sum(rows, "targetBeneficiaries"), aBen = sum(rows, "beneficiaries");
     const male = sum(rows, "male"), female = sum(rows, "female");
-    const tGrp = sum(rows, "targetGroups"), aGrp = sum(rows, "groups");
     const ratio = (a, t) => (t ? pct(a / t) + " of target" : "No target amount");
     const fmtAmt = (n) => "₱" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -295,11 +294,7 @@
         <div class="value">${fmt(aBen)}</div>
         <div class="note">${fmt(male)} male · ${fmt(female)} female · target ${fmt(tBen)}</div>
       </div>
-      <div class="card tile">
-        <div class="label">Groups / associations served</div>
-        <div class="value">${fmt(aGrp)}</div>
-        <div class="note">target ${fmt(tGrp)} · ${ratio(aGrp, tGrp)}</div>
-      </div>`;
+`;
   }
 
   function cell(r, col) {
