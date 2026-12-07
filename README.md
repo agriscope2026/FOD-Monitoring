@@ -1,0 +1,56 @@
+# FOD Monitoring Dashboard
+
+A static web dashboard for the Field Operations Division monitoring sheet. No build step and no dependencies.
+
+## Run it
+
+```
+python -m http.server 8080
+```
+Then open http://localhost:8080. (Opening `index.html` directly may also work, but a local server is more reliable.)
+To share it, host the folder on any static host (an internal server, GitHub Pages, Netlify and so on).
+
+## Where the data comes from
+
+`assets/js/config.js` → `sheetCsvUrl`: the monitoring tab, published to the web as CSV
+(Google Sheet → File → Share → Publish to web). Google refreshes the published copy about every 5 minutes.
+The dashboard fetches it on load and on **Refresh data**. If the sheet can't be reached, it shows the last copy loaded in that browser.
+
+Columns are read **by position** (see `columns` in `config.js`), because the last column (MACHINERIES / INFRA) has no header.
+If columns are inserted or moved in the sheet, update those numbers.
+
+The tab is in "long" format: every row is either a **TARGET** or an **ACCOMPLISHMENT** (column REPORT TYPE) with its own
+quantity, amount, beneficiaries (male/female), groups and month.
+
+## How the figures are computed
+
+- All TARGET and ACCOMPLISHMENT rows with the same **program + MFO + province + municipality + activity** are combined into one
+  **activity line**, and their quantities, amounts, beneficiaries and groups are summed (`aggregate()` in `assets/js/data-source.js`).
+- Status of each activity line:
+  - **Completed**: accomplished ≥ target
+  - **Partial**: some accomplishment, below target
+  - **Not yet accomplished**: target set, nothing reported
+  - **No target set**: accomplishment with no matching TARGET row (usually a spelling or location mismatch between the two rows)
+- **Period** filters the rows *before* they are combined, so "2nd quarter" compares Q2 targets with Q2 accomplishments.
+  An accomplishment reported in Q2 against a target scheduled in another quarter therefore shows as "No target set" in the Q2 view.
+  Rows without a month appear only in the whole-year view.
+- Units are mixed (hectares, bags, units…), so quantities are never added across activities. The completion rate counts activity lines.
+- Amounts are in Philippine pesos (₱), summed as entered in the AMOUNT column.
+
+## Moving to our own system later
+
+Only `assets/js/data-source.js` touches the source. Replace `fetchRaw()`/`normalize()` with a call to the new API
+that returns records of the same shape (documented at the top of that file). Charts, filters and table stay unchanged.
+
+## Logos
+
+Put the official logo files at `assets/img/da-logo.png` and `assets/img/da-car-logo.png`. They are hidden until the files exist.
+
+## Files
+
+- `index.html`: layout
+- `assets/js/config.js`: data URL, column map, page size
+- `assets/js/csv.js`: CSV parser
+- `assets/js/data-source.js`: fetch, clean (place codes, month names, activity codes/units), combine into activity lines
+- `assets/js/charts.js`: dependency-free bar/column charts and tooltips
+- `assets/js/app.js`: filters, KPIs, charts, table, CSV export

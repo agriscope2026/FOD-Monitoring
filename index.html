@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FOD Monitoring Dashboard</title>
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <script>if (localStorage.getItem("fod-theme") === "dark") document.documentElement.dataset.theme = "dark";</script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <div class="brand">
+        <div class="logos">
+          <img src="assets/img/da-logo.png" alt="Department of Agriculture logo" onerror="this.hidden=true">
+          <img src="assets/img/da-car-logo.png" alt="DA-CAR logo" onerror="this.hidden=true">
+        </div>
+        <div>
+          <h1 id="title">FOD Monitoring Dashboard</h1>
+          <p id="subtitle"></p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span id="updated">Loading…</span>
+        <button id="theme" type="button" aria-pressed="false">Dark mode</button>
+        <button id="export" type="button">Export CSV</button>
+        <button id="refresh" type="button" class="primary">Refresh data</button>
+      </div>
+    </header>
+
+    <div id="message" class="banner-msg" role="status" hidden></div>
+
+    <div id="main">
+      <section id="filters" class="filters" aria-label="Filters"></section>
+
+      <section id="kpis" class="grid kpis" aria-label="Summary"></section>
+      <section id="kpis2" class="grid kpis2" aria-label="Amounts and beneficiaries"></section>
+
+      <section class="grid two">
+        <div class="card">
+          <h2>Status by program</h2>
+          <p class="sub">Activity lines per program, split by accomplishment status</p>
+          <div id="by-program"></div>
+        </div>
+        <div class="card">
+          <h2>Status by province</h2>
+          <p class="sub">Activity lines per province, split by accomplishment status</p>
+          <div id="by-province"></div>
+        </div>
+      </section>
+
+      <section class="grid two">
+        <div class="card">
+          <h2>Targets vs. accomplishments by month</h2>
+          <p class="sub">Number of TARGET and ACCOMPLISHMENT rows entered for each month</p>
+          <div id="by-month" class="colchart"></div>
+        </div>
+        <div class="card">
+          <h2>Status by MFO / subprogram</h2>
+          <p class="sub" id="mfo-sub"></p>
+          <div id="by-mfo"></div>
+        </div>
+      </section>
+
+      <section class="card one">
+        <div class="table-head">
+          <div>
+            <h2>Monitoring details</h2>
+            <p class="sub" id="table-count"></p>
+          </div>
+        </div>
+        <div class="table-scroll"><table id="table"></table></div>
+        <div id="pager" class="pager"></div>
+      </section>
+    </div>
+  </div>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/csv.js"></script>
+  <script src="assets/js/data-source.js"></script>
+  <script src="assets/js/charts.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>

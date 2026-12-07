@@ -1,0 +1,12 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local data exports
+*.csv
+
+# Secrets
+.env
+.env.*
