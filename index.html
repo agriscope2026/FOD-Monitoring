@@ -4,80 +4,151 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FOD Monitoring Dashboard</title>
-  <link rel="stylesheet" href="assets/css/styles.css?v=4">
+  <link rel="stylesheet" href="assets/css/styles.css?v=5">
   <script>if (localStorage.getItem("fod-theme") === "dark") document.documentElement.dataset.theme = "dark";</script>
 </head>
 <body>
-  <div class="wrap">
-    <header class="top">
+  <header class="appbar">
+    <div class="wrap appbar-inner">
       <div class="brand">
-        <div class="logos">
-          <img src="assets/img/da-da-car-logo.png?v=4" alt="Department of Agriculture and DA – Cordillera Administrative Region logos" onerror="this.hidden=true">
-        </div>
-        <div>
+        <img class="brand-logo" src="assets/img/da-da-car-logo.png?v=5" alt="Department of Agriculture and DA – Cordillera Administrative Region logos" onerror="this.hidden=true">
+        <div class="brand-text">
+          <span class="org">Department of Agriculture · Cordillera Administrative Region</span>
           <h1 id="title">FOD Monitoring Dashboard</h1>
           <p id="subtitle"></p>
         </div>
       </div>
-      <div class="top-actions">
-        <span id="updated">Loading…</span>
-        <button id="theme" type="button" aria-pressed="false">Dark mode</button>
-        <button id="export" type="button">Export CSV</button>
-        <button id="refresh" type="button" class="primary">Refresh data</button>
+      <div class="appbar-actions">
+        <button id="guide-open" type="button" class="btn ghost">User guide</button>
+        <button id="theme" type="button" class="btn ghost" aria-pressed="false">Dark mode</button>
       </div>
-    </header>
+    </div>
+  </header>
 
-    <div id="message" class="banner-msg" role="status" hidden></div>
+  <main class="wrap">
+    <div id="message" class="notice" role="status" hidden></div>
 
     <div id="main">
-      <section id="filters" class="filters" aria-label="Filters"></section>
+      <section class="toolbar" aria-label="Filters">
+        <div id="filters" class="filters"></div>
+        <div class="toolbar-actions">
+          <span id="updated" class="updated">Loading…</span>
+          <button id="export" type="button" class="btn">Export CSV</button>
+          <button id="refresh" type="button" class="btn primary">Refresh data</button>
+        </div>
+      </section>
 
-      <section id="kpis" class="grid kpis" aria-label="Summary"></section>
-      <section id="kpis2" class="grid kpis2" aria-label="Amounts and beneficiaries"></section>
+      <div id="scope" class="scope" aria-live="polite"></div>
+
+      <section id="kpis" class="strip kpis" aria-label="Summary"></section>
+      <section id="kpis2" class="strip kpis2" aria-label="Amounts and beneficiaries"></section>
 
       <section class="grid two">
-        <div class="card">
-          <h2>Status by program</h2>
+        <article class="panel">
+          <header class="panel-head">
+            <h2>Status by program</h2>
+            <span class="scope-tag" data-scope></span>
+          </header>
           <p class="sub">Activity lines per program, split by accomplishment status</p>
           <div id="by-program"></div>
-        </div>
-        <div class="card">
-          <h2>Status by province</h2>
+        </article>
+        <article class="panel">
+          <header class="panel-head">
+            <h2>Status by province</h2>
+            <span class="scope-tag" data-scope></span>
+          </header>
           <p class="sub">Activity lines per province, split by accomplishment status</p>
           <div id="by-province"></div>
-        </div>
+        </article>
       </section>
 
       <section class="grid two">
-        <div class="card">
-          <h2>Targets vs. accomplishments by month</h2>
+        <article class="panel">
+          <header class="panel-head">
+            <h2>Targets vs. accomplishments by month</h2>
+            <span class="scope-tag" data-scope></span>
+          </header>
           <p class="sub">Number of TARGET and ACCOMPLISHMENT rows entered for each month</p>
           <div id="by-month" class="colchart"></div>
-        </div>
-        <div class="card">
-          <h2>Status by MFO / subprogram</h2>
+        </article>
+        <article class="panel">
+          <header class="panel-head">
+            <h2>Status by MFO / subprogram</h2>
+            <span class="scope-tag" data-scope></span>
+          </header>
           <p class="sub" id="mfo-sub"></p>
           <div id="by-mfo"></div>
-        </div>
+        </article>
       </section>
 
-      <section class="card one">
-        <div class="table-head">
-          <div>
-            <h2>Monitoring details</h2>
-            <p class="sub" id="table-count"></p>
-          </div>
-        </div>
+      <section class="panel">
+        <header class="panel-head">
+          <h2>Monitoring details</h2>
+          <span class="scope-tag" data-scope></span>
+        </header>
+        <p class="sub" id="table-count"></p>
         <div class="table-scroll"><table id="table"></table></div>
         <div id="pager" class="pager"></div>
       </section>
     </div>
-  </div>
 
-  <script src="assets/js/config.js?v=4"></script>
-  <script src="assets/js/csv.js?v=4"></script>
-  <script src="assets/js/data-source.js?v=4"></script>
-  <script src="assets/js/charts.js?v=4"></script>
-  <script src="assets/js/app.js?v=4"></script>
+    <footer class="foot">Field Operations Division · Data from the FOD monitoring sheet</footer>
+  </main>
+
+  <dialog id="guide" class="guide" aria-labelledby="guide-title">
+    <header class="guide-head">
+      <h2 id="guide-title">User guide</h2>
+      <button type="button" class="btn ghost-dark" id="guide-close" aria-label="Close user guide">Close</button>
+    </header>
+    <div class="guide-body">
+      <h3>What this dashboard shows</h3>
+      <p>It compares each activity's <b>targets</b> with its reported <b>accomplishments</b>, using the FOD monitoring sheet.
+        Every TARGET and ACCOMPLISHMENT row for the same program, MFO, province, municipality and activity is combined into one
+        <b>activity line</b>.</p>
+
+      <h3>Reading the status</h3>
+      <ul class="legend-list">
+        <li><i style="background:var(--status-completed)"></i><b>✓ Completed</b> — accomplished quantity is equal to or more than the target.</li>
+        <li><i style="background:var(--status-partial)"></i><b>◐ Partial</b> — some accomplishment reported, still below target.</li>
+        <li><i style="background:var(--status-pending)"></i><b>○ Not yet accomplished</b> — target set, no accomplishment reported yet.</li>
+        <li><i style="background:var(--status-notarget)"></i><b>– No target set</b> — accomplishment reported but no matching TARGET row. Usually a spelling, location or MFO difference between the two rows in the sheet.</li>
+      </ul>
+      <p>The <b>completion rate</b> is the share of targeted activity lines that are Completed. Quantities use different units (hectares, bags, units…), so they are never added together across activities.</p>
+
+      <h3>Filtering</h3>
+      <ol>
+        <li><b>Period</b> — whole year, a quarter or a month. It compares that period's targets with that period's accomplishments. An accomplishment reported in a different quarter from its target appears as “No target set” in a quarter view.</li>
+        <li><b>Program, MFO, Province, Municipality, Status</b> — narrow the whole dashboard. MFO and Municipality only list options under the selected Program and Province.</li>
+        <li><b>Search</b> — type part of an activity name, activity code or place.</li>
+        <li><b>Click a bar</b> in any chart to filter by it; click it again to remove the filter.</li>
+      </ol>
+      <p>The <b>Showing</b> bar under the filters always lists what is currently selected, and stays at the top of the screen while you scroll. Click <b>×</b> on a chip to remove that filter, or <b>Clear all</b>.</p>
+
+      <h3>The table</h3>
+      <ul>
+        <li>Click a column heading to sort; click again to reverse.</li>
+        <li>Click the <b>Entries</b> number to see the original sheet rows behind a line, with their sheet row number, so you can find and correct them in the sheet.</li>
+        <li><b>Export CSV</b> downloads the lines currently shown, with all filters applied, for Excel.</li>
+      </ul>
+
+      <h3>Amounts and beneficiaries</h3>
+      <ul>
+        <li>Amounts are in full pesos. The sheet's AMOUNT column is entered in thousands, and the dashboard multiplies it by 1,000.</li>
+        <li>Beneficiaries are summed from the MALE and FEMALE (or TOTAL) columns. The same farmer may be counted under more than one activity.</li>
+      </ul>
+
+      <h3>Keeping data up to date</h3>
+      <ul>
+        <li>Enter data in the Google Sheet as usual. Changes appear here within about 5 minutes. Click <b>Refresh data</b> to load the latest.</li>
+        <li>If the sheet can't be reached, the dashboard shows the last copy loaded on this computer and says so at the top.</li>
+      </ul>
+    </div>
+  </dialog>
+
+  <script src="assets/js/config.js?v=5"></script>
+  <script src="assets/js/csv.js?v=5"></script>
+  <script src="assets/js/data-source.js?v=5"></script>
+  <script src="assets/js/charts.js?v=5"></script>
+  <script src="assets/js/app.js?v=5"></script>
 </body>
 </html>

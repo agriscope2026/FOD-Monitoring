@@ -125,8 +125,7 @@
       host.innerHTML =
         `<label>Period<select id="period">${periodOpts}</select></label>` +
         FILTERS.map((f) => `<label>${f.label}<select data-key="${f.key}"></select></label>`).join("") +
-        `<label>Search<input type="search" id="q" placeholder="Activity, code, place…"></label>` +
-        `<button id="clear" type="button">Clear filters</button>`;
+        `<label>Search<input type="search" id="q" placeholder="Activity, code, place…"></label>`;
       host.addEventListener("change", (e) => {
         if (e.target.id === "period") {
           state.period = e.target.value;
@@ -153,17 +152,6 @@
           buildFilterOptions();
           render();
         }, 180);
-      });
-      $("#clear").addEventListener("click", () => {
-        Object.keys(state.filters).forEach((k) => (state.filters[k] = ""));
-        state.q = "";
-        state.period = "";
-        $("#q").value = "";
-        $("#period").value = "";
-        state.page = 0;
-        rebuildLines();
-        buildFilterOptions();
-        render();
       });
       host.dataset.built = "1";
     }
@@ -192,6 +180,71 @@
     }
   }
 
+  function clearAll() {
+    Object.keys(state.filters).forEach((k) => (state.filters[k] = ""));
+    state.q = "";
+    state.period = "";
+    $("#q").value = "";
+    $("#period").value = "";
+    state.page = 0;
+    rebuildLines();
+    buildFilterOptions();
+    render();
+  }
+
+  function clearOne(key) {
+    if (key === "period") {
+      state.period = "";
+      $("#period").value = "";
+      rebuildLines();
+    } else if (key === "q") {
+      state.q = "";
+      $("#q").value = "";
+    } else {
+      state.filters[key] = "";
+      FILTERS.filter((f) => f.dependsOn === key).forEach((f) => (state.filters[f.key] = ""));
+    }
+    state.page = 0;
+    buildFilterOptions();
+    render();
+  }
+
+  // Active selections, in display order: [{ key, label, value }]
+  function activeScope() {
+    const out = [];
+    if (state.period) out.push({ key: "period", label: "Period", value: periodLabel() });
+    for (const f of FILTERS) if (state.filters[f.key]) out.push({ key: f.key, label: f.label, value: state.filters[f.key] });
+    if (state.q) out.push({ key: "q", label: "Search", value: `“${state.q}”` });
+    return out;
+  }
+
+  // The "Showing" bar: always states what the charts and table cover.
+  function renderScope() {
+    const items = activeScope();
+    const has = (k) => items.some((i) => i.key === k);
+    const fixed = [];
+    if (!has("banner")) fixed.push("All programs");
+    if (!has("province")) fixed.push("All provinces");
+    if (!has("period")) fixed.push("Whole year");
+    $("#scope").innerHTML =
+      `<span class="scope-label">Showing</span>` +
+      items
+        .map(
+          (i) => `<span class="chip"><span class="k">${esc(i.label)}:</span> <b>${esc(i.value)}</b>` +
+            `<button type="button" data-clear="${i.key}" aria-label="Remove ${esc(i.label)} filter" title="Remove">×</button></span>`
+        )
+        .join("") +
+      fixed.map((t) => `<span class="chip fixed"><span class="k">${t}</span></span>`).join("") +
+      (items.length ? `<button type="button" class="clear-all" data-clear="*">Clear all</button>` : "");
+
+    // Short tag on every panel so a chart is never read without its filter context.
+    const tag = items.length ? items.map((i) => i.value).join(" · ") : "";
+    document.querySelectorAll("[data-scope]").forEach((el) => {
+      el.textContent = tag;
+      el.title = tag ? "Filtered: " + tag : "";
+    });
+  }
+
   function toggleFilter(key, value) {
     state.filters[key] = state.filters[key] === value ? "" : value;
     FILTERS.filter((f) => f.dependsOn === key).forEach((f) => (state.filters[f.key] = ""));
@@ -217,6 +270,7 @@
   // ---------- Render ----------
   function render() {
     const rows = filtered();
+    renderScope();
     renderKpis(rows);
 
     charts.stackedBars($("#by-program"), countBy(rows, "banner"), STATUS_SEGS, {
@@ -292,7 +346,7 @@
       <div class="card tile">
         <div class="label">Beneficiaries reached</div>
         <div class="value">${fmt(aBen)}</div>
-        <div class="note">${fmt(male)} male · ${fmt(female)} female · target ${fmt(tBen)}</div>
+        <div class="note">${fmt(male)} male · ${fmt(female)} female · ${tBen ? "target " + fmt(tBen) : "no beneficiary target entered"}</div>
       </div>
 `;
   }
@@ -431,6 +485,24 @@
       syncTheme();
     });
     syncTheme();
+
+    $("#scope").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-clear]");
+      if (!b) return;
+      b.dataset.clear === "*" ? clearAll() : clearOne(b.dataset.clear);
+    });
+
+    const guide = $("#guide");
+    $("#guide-open").addEventListener("click", () => guide.showModal());
+    $("#guide-close").addEventListener("click", () => guide.close());
+    guide.addEventListener("click", (e) => {
+      if (e.target === guide) guide.close(); // click on backdrop
+    });
+    // Show the guide once to first-time visitors.
+    if (!localStorage.getItem("fod-guide-seen")) {
+      localStorage.setItem("fod-guide-seen", "1");
+      guide.showModal();
+    }
 
     $("#table").addEventListener("click", (e) => {
       const btn = e.target.closest("button[data-expand]");

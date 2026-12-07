@@ -37,6 +37,10 @@ quantity, amount, beneficiaries (male/female), groups and month.
 - Units are mixed (hectares, bags, units…), so quantities are never added across activities. The completion rate counts activity lines.
 - The AMOUNT column is entered in **thousands of pesos**; the dashboard multiplies it by 1,000 (`amountMultiplier` in `config.js`) and shows full pesos (₱).
 
+## Using the dashboard
+
+Click **User guide** in the header (it also opens automatically on a person's first visit). The **Showing** bar under the filters, and the tag on each chart, always state which period, program, province and other filters are applied.
+
 ## Moving to our own system later
 
 Only `assets/js/data-source.js` touches the source. Replace `fetchRaw()`/`normalize()` with a call to the new API
