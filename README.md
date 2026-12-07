@@ -44,7 +44,7 @@ that returns records of the same shape (documented at the top of that file). Cha
 
 ## Logos
 
-Put the official logo files at `assets/img/da-logo.png` and `assets/img/da-car-logo.png`. They are hidden until the files exist.
+The DA and DA-CAR logos are one image: `assets/img/da-da-car-logo.png`. To change it, replace that file (keep the name).
 
 ## Files
 

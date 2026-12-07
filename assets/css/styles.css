@@ -174,5 +174,7 @@ tr.entries:hover { background: none; }
 /* Header logos */
 .brand { display: flex; align-items: center; gap: 14px; }
 .brand .logos { display: flex; align-items: center; gap: 10px; }
-.brand .logos img { height: 56px; width: auto; display: block; }
+.brand .logos img { height: 88px; width: auto; display: block; }
+/* The DA wordmark is black: give it a white backing in dark mode. */
+:root[data-theme="dark"] .brand .logos img { background: #fff; border-radius: 10px; padding: 4px; }
 .brand .logos img[hidden] { display: none; }
