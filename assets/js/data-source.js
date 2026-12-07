@@ -107,7 +107,7 @@ window.FOD = window.FOD || {};
         activityKey: clean(get("activity")).toLowerCase(),
         unit: (act.unit || clean(get("unit")) || "—").toLowerCase(),
         quantity: toNumber(get("quantity")) || 0,
-        amount: toNumber(get("amount")) || 0,
+        amount: (toNumber(get("amount")) || 0) * (cfg.amountMultiplier || 1),
         male,
         female,
         beneficiaries: Math.max(toNumber(get("total")) || 0, male + female),

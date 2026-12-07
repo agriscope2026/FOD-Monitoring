@@ -35,7 +35,7 @@ quantity, amount, beneficiaries (male/female), groups and month.
   An accomplishment reported in Q2 against a target scheduled in another quarter therefore shows as "No target set" in the Q2 view.
   Rows without a month appear only in the whole-year view.
 - Units are mixed (hectares, bags, units…), so quantities are never added across activities. The completion rate counts activity lines.
-- Amounts are in Philippine pesos (₱), summed as entered in the AMOUNT column.
+- The AMOUNT column is entered in **thousands of pesos**; the dashboard multiplies it by 1,000 (`amountMultiplier` in `config.js`) and shows full pesos (₱).
 
 ## Moving to our own system later
 
@@ -45,6 +45,10 @@ that returns records of the same shape (documented at the top of that file). Cha
 ## Logos
 
 The DA and DA-CAR logos are one image: `assets/img/da-da-car-logo.png`. To change it, replace that file (keep the name).
+
+## Publishing an update
+
+After changing any CSS/JS file, bump the `?v=` number on the `<link>`/`<script>` tags in `index.html` so browsers load the new files instead of cached ones.
 
 ## Files
 

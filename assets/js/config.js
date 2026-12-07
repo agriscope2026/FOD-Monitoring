@@ -31,6 +31,9 @@ window.FOD.config = {
     category: 19, // MACHINERIES | INFRA (unlabelled column)
   },
 
+  // The sheet's AMOUNT column is entered in thousands of pesos (1,063.50 = ₱1,063,500).
+  amountMultiplier: 1000,
+
   pageSize: 50,
   cacheKey: "fod-monitoring-cache-v2",
 };
