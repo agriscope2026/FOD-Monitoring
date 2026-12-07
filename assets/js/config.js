@@ -41,7 +41,7 @@ window.FOD.config = {
     sessionHours: 12, // signed-in time without "Keep me signed in"
     rememberDays: 7, // signed-in time with "Keep me signed in"
     users: [
-      { username: "admin", name: "Administrator", salt: "9d54355a764dd78afa78e5d3578958e7", hash: "cc5d798e5c10a87d5cb2eeb458755a519931687d67a281c7cc08fcf30d89f8f6" },
+      { username: "admin", name: "Administrator", salt: "00331006393eee3a2f9709237562d0b7", hash: "bf349b0bbe8d1519a726caa96979e04145aacd55d4eb6d79d3ff2f24dc2a10d0" },
     ],
   },
 
