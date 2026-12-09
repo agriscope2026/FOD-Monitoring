@@ -14,7 +14,7 @@ To share it, host the folder on any static host (an internal server, GitHub Page
 
 `assets/js/config.js` → `sheetCsvUrl`: the monitoring tab, published to the web as CSV
 (Google Sheet → File → Share → Publish to web). Google refreshes the published copy about every 5 minutes.
-The dashboard fetches it on load and on **Refresh data**. If the sheet can't be reached, it shows the last copy loaded in that browser.
+The dashboard fetches it on load, on **Refresh data**, and automatically every 10 minutes while the page is open (`autoRefreshMinutes` in `config.js`; paused while the tab is hidden). If the sheet can't be reached, it shows the last copy loaded in that browser.
 
 Columns are read **by position** (see `columns` in `config.js`), because the last column (MACHINERIES / INFRA) has no header.
 If columns are inserted or moved in the sheet, update those numbers.

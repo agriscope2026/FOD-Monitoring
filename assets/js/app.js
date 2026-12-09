@@ -55,17 +55,26 @@
   const $ = (sel) => document.querySelector(sel);
 
   // ---------- Loading ----------
-  async function refresh() {
+  let loading = false;
+  let lastLoaded = 0;
+
+  // auto = true for the timed background refresh: keeps expanded rows and never
+  // replaces the dashboard with an error.
+  async function refresh({ auto = false } = {}) {
+    if (loading) return;
+    loading = true;
     const btn = $("#refresh");
     btn.disabled = true;
     btn.textContent = "Refreshing…";
     try {
       const res = await dataSource.load();
+      lastLoaded = Date.now();
       state.records = res.records;
-      state.expanded = new Set();
+      if (!auto) state.expanded = new Set();
       rebuildLines();
       const when = new Date(res.fetchedAt).toLocaleString();
-      $("#updated").textContent = (res.fromCache ? "Offline copy from " : "Updated ") + when;
+      const every = cfg.autoRefreshMinutes ? ` · auto-refreshes every ${cfg.autoRefreshMinutes} min` : "";
+      $("#updated").textContent = (res.fromCache ? "Offline copy from " : "Updated ") + when + every;
       const msg = $("#message");
       if (res.fromCache) {
         msg.hidden = false;
@@ -74,11 +83,31 @@
       buildFilterOptions();
       render();
     } catch (err) {
-      $("#main").innerHTML = `<div class="card empty">Couldn't load the monitoring sheet: ${esc(err.message)}</div>`;
+      if (auto && state.records.length) {
+        const msg = $("#message");
+        msg.hidden = false;
+        msg.textContent = "Automatic refresh failed (" + err.message + "). Still showing data from " + $("#updated").textContent.replace(/^Updated /, "") + ".";
+      } else {
+        $("#main").innerHTML = `<div class="card empty">Couldn't load the monitoring sheet: ${esc(err.message)}</div>`;
+      }
     } finally {
+      loading = false;
       btn.disabled = false;
       btn.textContent = "Refresh data";
     }
+  }
+
+  // Timed refresh while the page is open and visible.
+  function startAutoRefresh() {
+    const ms = (cfg.autoRefreshMinutes || 0) * 60e3;
+    if (!ms) return;
+    const due = () => lastLoaded && Date.now() - lastLoaded >= ms;
+    setInterval(() => {
+      if (!document.hidden && due()) refresh({ auto: true });
+    }, 60e3);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && due()) refresh({ auto: true });
+    });
   }
 
   // The period filter works on sheet rows *before* they are combined, so a quarter view
@@ -532,6 +561,7 @@
         guide.showModal();
       }
       refresh();
+      startAutoRefresh();
     });
   });
 })();

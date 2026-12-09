@@ -45,6 +45,10 @@ window.FOD.config = {
     ],
   },
 
+  // Reload the sheet data automatically while the page is open (0 = off).
+  // Paused while the browser tab is hidden; catches up when the tab is shown again.
+  autoRefreshMinutes: 10,
+
   pageSize: 50,
   cacheKey: "fod-monitoring-cache-v2",
 };
