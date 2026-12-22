@@ -144,7 +144,7 @@ window.FOD = window.FOD || {};
     const max = Math.max(...rows.map((r) => r.total), 1);
     container.innerHTML =
       legend(segs) +
-      `<div class="hbars">${rows
+      `<div class="hbars${opts.activeKey && rows.some((r) => r.key === opts.activeKey) ? " has-active" : ""}">${rows
         .map(
           (r, i) => `
         <div class="name${opts.activeKey === r.key ? " active" : ""}" data-i="${i}" title="${esc(r.label)}">${opts.iconOf ? opts.iconOf(r) : ""}<span>${esc(r.label)}</span></div>

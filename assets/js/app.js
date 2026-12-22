@@ -310,6 +310,7 @@
       const counts = optionCounts(key);
       const values = [...counts.keys()].sort((a, b) => String(a).localeCompare(String(b)));
       const cur = state.filters[key];
+      sel.classList.toggle("on", !!cur);
       sel.innerHTML =
         `<option value="">All</option>` +
         values.map((v) => `<option value="${esc(v)}"${String(v) === cur ? " selected" : ""}>${esc(v)} (${counts.get(v)})</option>`).join("") +
@@ -435,7 +436,7 @@
 
     const tile = (l) => `
       <div class="card tile${state.filters.status === l.key ? " on" : ""}" data-level="${l.key}" role="button" tabindex="0" title="Show only ${esc(l.name)} lines"
-        style="cursor:pointer${state.filters.status && state.filters.status !== l.key ? ";opacity:.55" : ""}${state.filters.status === l.key ? `;box-shadow:inset 0 -3px 0 ${l.color}` : ""}">
+        style="cursor:pointer${state.filters.status && state.filters.status !== l.key ? ";opacity:.55" : ""}${state.filters.status === l.key ? `;color:${l.color}` : ""}">
         <div class="label"><span class="key" style="background:${l.color}"></span>${esc(l.name)} <small>${esc(l.english)} · ${l.range}</small></div>
         <div class="value">${fmt(c[l.key])}</div>
         <div class="note">${share(c[l.key], withTarget)} of targeted lines</div>
