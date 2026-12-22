@@ -40,8 +40,9 @@ window.FOD.config = {
     iterations: 150000, // PBKDF2-SHA-256 rounds; must match tools/make-user.html
     sessionHours: 12, // signed-in time without "Keep me signed in"
     rememberDays: 7, // signed-in time with "Keep me signed in"
+    // role: "superadmin" (settings + accounts), "admin" (settings) or "viewer" (dashboard only).
     users: [
-      { username: "admin", name: "Administrator", role: "admin", salt: "00331006393eee3a2f9709237562d0b7", hash: "bf349b0bbe8d1519a726caa96979e04145aacd55d4eb6d79d3ff2f24dc2a10d0" },
+      { username: "admin", name: "Administrator", role: "superadmin", salt: "00331006393eee3a2f9709237562d0b7", hash: "bf349b0bbe8d1519a726caa96979e04145aacd55d4eb6d79d3ff2f24dc2a10d0" },
     ],
   },
 

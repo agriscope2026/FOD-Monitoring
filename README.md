@@ -47,7 +47,8 @@ Filters are in the left side bar (a **Filters** button on narrow screens). Click
 
 ## Settings (admins)
 
-Accounts with `role: "admin"` in `config.auth.users` see a **Settings** button. It controls:
+Roles in `config.auth.users`: `"superadmin"` (Settings and Accounts), `"admin"` (Settings) and `"viewer"` (dashboard only).
+Super admins and admins see a **Settings** button. It controls:
 
 - which programs and provinces are included (unticked ones are left out of every number, chart, table and export,
   and the Showing bar lists them as "Not included");
@@ -58,6 +59,10 @@ Accounts with `role: "admin"` in `config.auth.users` see a **Settings** button. 
 The site has no server, so **Save** applies the settings in that browser only. To apply them for everyone, click
 **Copy settings for everyone**, replace the `settings: { … },` block in `assets/js/config.js` with the copied text,
 raise the `?v=` number in `index.html`, and push. Like the login, this is a convenience, not access control.
+
+Super admins also get **Accounts** in Settings: add viewer, admin or super admin accounts (the password is hashed in the
+browser) and remove accounts. Changes are kept as a draft in that browser and take effect once the super admin clicks
+**Copy accounts for everyone**, replaces the `users: [ … ],` list in `config.js` with it, raises `?v=` and pushes.
 
 ## Login
 

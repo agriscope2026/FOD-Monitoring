@@ -972,6 +972,151 @@
     });
   }
 
+  // ---------- Accounts (super admins only) ----------
+  // The site has no server: new or removed accounts take effect once the generated `users` list
+  // is pasted into config.js. The draft is kept in this browser until then.
+  const ROLES = {
+    superadmin: "Super admin — settings and accounts",
+    admin: "Admin — settings",
+    viewer: "Viewer — dashboard only",
+  };
+  const DRAFT_KEY = "fod-accounts-draft";
+  const liveUsers = () => cfg.auth.users.map((u) => ({ ...u, role: u.role || "viewer" }));
+  let accounts = null;
+  let currentUser = null;
+
+  function loadAccounts() {
+    try {
+      const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
+      accounts = Array.isArray(d) ? d : liveUsers();
+    } catch (_) {
+      accounts = liveUsers();
+    }
+  }
+  const saveDraft = () => localStorage.setItem(DRAFT_KEY, JSON.stringify(accounts));
+  const liveKey = (u) => [u.username, u.role, u.salt, u.hash].join("|");
+  const isLive = (u) => liveUsers().some((x) => liveKey(x) === liveKey(u));
+
+  function renderAccounts() {
+    const removed = liveUsers().filter((x) => !accounts.some((u) => u.username === x.username));
+    $("#acct-list").innerHTML =
+      accounts
+        .map(
+          (u, i) => `<tr>
+            <td><b>${esc(u.username)}</b></td><td>${esc(u.name || "")}</td><td>${esc((ROLES[u.role] || u.role).split(" — ")[0])}</td>
+            <td>${isLive(u) ? `<span class="acct-tag live">Active</span>` : `<span class="acct-tag new">Not active yet</span>`}</td>
+            <td>${
+              currentUser && u.username === currentUser.username
+                ? `<span class="acct-you">You</span>`
+                : `<button type="button" class="linkish" data-remove="${i}">Remove</button>`
+            }</td></tr>`
+        )
+        .join("") +
+      removed
+        .map(
+          (u) => `<tr class="acct-removed"><td><s>${esc(u.username)}</s></td><td>${esc(u.name || "")}</td><td>${esc((ROLES[u.role] || u.role).split(" — ")[0])}</td>
+            <td><span class="acct-tag gone">Removed — still active</span></td><td><button type="button" class="linkish" data-restore="${esc(u.username)}">Undo</button></td></tr>`
+        )
+        .join("");
+    const pending = accounts.some((u) => !isLive(u)) || removed.length;
+    $("#acct-pending").hidden = !pending;
+  }
+
+  async function addAccount() {
+    const err = $("#acct-error");
+    const show = (m) => {
+      err.textContent = m;
+      err.hidden = !m;
+    };
+    const username = $("#acct-user").value.trim().toLowerCase();
+    const name = $("#acct-name").value.trim();
+    const role = $("#acct-role").value;
+    const p1 = $("#acct-pass").value, p2 = $("#acct-pass2").value;
+    if (!/^[a-z0-9._-]{3,}$/.test(username)) return show("Username: at least 3 characters, lowercase letters, numbers, dot, dash or underscore.");
+    if (accounts.some((u) => u.username === username)) return show(`There is already an account named “${username}”.`);
+    if (!name) return show("Enter the person's full name.");
+    if (p1.length < 10) return show("Password: at least 10 characters.");
+    if (p1 !== p2) return show("The two passwords don't match.");
+    show("");
+    const btn = $("#acct-add");
+    btn.disabled = true;
+    btn.textContent = "Creating…";
+    try {
+      const salt = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
+      const hash = await window.FOD.auth.hashPassword(p1, salt, cfg.auth.iterations);
+      accounts.push({ username, name, role, salt, hash });
+      saveDraft();
+      ["#acct-user", "#acct-name", "#acct-pass", "#acct-pass2"].forEach((s) => ($(s).value = ""));
+      $("#acct-role").value = "viewer";
+      renderAccounts();
+    } catch (ex) {
+      show("Couldn't create the account: " + ex.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Add account";
+    }
+  }
+
+  function accountsCode() {
+    const q = (v) => JSON.stringify(v);
+    return (
+      "    users: [\n" +
+      accounts.map((u) => `      { username: ${q(u.username)}, name: ${q(u.name || u.username)}, role: ${q(u.role)}, salt: ${q(u.salt)}, hash: ${q(u.hash)} },`).join("\n") +
+      "\n    ],"
+    );
+  }
+
+  function initAccounts(user) {
+    currentUser = user;
+    loadAccounts();
+    renderAccounts();
+    $("#acct-add").addEventListener("click", addAccount);
+    ["#acct-user", "#acct-name", "#acct-pass", "#acct-pass2"].forEach((s) =>
+      $(s).addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          addAccount();
+        }
+      })
+    );
+    $("#acct-list").addEventListener("click", (e) => {
+      const r = e.target.closest("[data-remove]");
+      if (r) {
+        const u = accounts[+r.dataset.remove];
+        if (confirm(`Remove the account “${u.username}”?`)) {
+          accounts.splice(+r.dataset.remove, 1);
+          saveDraft();
+          renderAccounts();
+        }
+      }
+      const un = e.target.closest("[data-restore]");
+      if (un) {
+        accounts.push(liveUsers().find((x) => x.username === un.dataset.restore));
+        saveDraft();
+        renderAccounts();
+      }
+    });
+    $("#acct-discard").addEventListener("click", () => {
+      localStorage.removeItem(DRAFT_KEY);
+      loadAccounts();
+      renderAccounts();
+      $("#acct-export").hidden = true;
+    });
+    $("#acct-copy").addEventListener("click", async () => {
+      const code = accountsCode();
+      $("#acct-code").value = code;
+      $("#acct-export").hidden = false;
+      $("#acct-code").select();
+      $("#acct-copied").textContent = "select the text and copy it (Ctrl+C)";
+      try {
+        await navigator.clipboard.writeText(code);
+        $("#acct-copied").textContent = "copied to the clipboard";
+      } catch (_) {
+        /* keep the manual-copy hint */
+      }
+    });
+  }
+
   // ---------- Init ----------
   document.addEventListener("DOMContentLoaded", () => {
     document.title = cfg.title;
@@ -1128,7 +1273,10 @@
     initSettings();
     window.FOD.auth.whenAuthenticated((session) => {
       const user = cfg.auth.users.find((u) => u.username === session.username);
-      $("#settings-open").hidden = !(user && user.role === "admin");
+      const role = user ? user.role || "viewer" : "viewer";
+      $("#settings-open").hidden = !(role === "admin" || role === "superadmin");
+      $("#set-accounts").hidden = role !== "superadmin";
+      if (role === "superadmin") initAccounts(user);
       if (!localStorage.getItem("fod-guide-seen")) {
         localStorage.setItem("fod-guide-seen", "1");
         guide.showModal();

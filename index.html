@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FOD Monitoring Dashboard</title>
-  <link rel="stylesheet" href="assets/css/styles.css?v=11">
+  <link rel="stylesheet" href="assets/css/styles.css?v=12">
   <script>if (localStorage.getItem("fod-theme") === "dark") document.documentElement.dataset.theme = "dark";</script>
 </head>
 <body>
   <section id="login" class="login" hidden>
     <form id="login-form" class="login-card" autocomplete="on">
       <div class="login-brand">
-        <img src="assets/img/da-da-car-logo.png?v=11" alt="Department of Agriculture and DA – Cordillera Administrative Region logos">
+        <img src="assets/img/da-da-car-logo.png?v=12" alt="Department of Agriculture and DA – Cordillera Administrative Region logos">
         <span class="org">Department of Agriculture · Cordillera Administrative Region</span>
         <h1>FOD Monitoring Dashboard</h1>
         <p>Sign in to continue</p>
@@ -31,7 +31,7 @@
   <header class="appbar">
     <div class="wrap appbar-inner">
       <div class="brand">
-        <img class="brand-logo" src="assets/img/da-da-car-logo.png?v=11" alt="Department of Agriculture and DA – Cordillera Administrative Region logos" onerror="this.hidden=true">
+        <img class="brand-logo" src="assets/img/da-da-car-logo.png?v=12" alt="Department of Agriculture and DA – Cordillera Administrative Region logos" onerror="this.hidden=true">
         <div class="brand-text">
           <span class="org">Department of Agriculture · Cordillera Administrative Region</span>
           <h1 id="title">FOD Monitoring Dashboard</h1>
@@ -110,17 +110,6 @@
           </article>
           <article class="panel">
             <header class="panel-head">
-              <h2>Status by province</h2>
-              <span class="scope-tag" data-scope data-scope-except="province"></span>
-            </header>
-            <p class="sub">Activity lines per province by completion level · completion rate at the end of each bar</p>
-            <div id="by-province"></div>
-          </article>
-        </section>
-
-        <section class="grid two">
-          <article class="panel">
-            <header class="panel-head">
               <h2>Target vs. accomplishment quantity by month</h2>
               <div class="head-tools">
                 <label class="inline-select">Unit <select id="month-unit"></select></label>
@@ -129,6 +118,17 @@
             </header>
             <p class="sub" id="month-sub"></p>
             <div id="by-month" class="colchart"></div>
+          </article>
+        </section>
+
+        <section class="grid two">
+          <article class="panel">
+            <header class="panel-head">
+              <h2>Status by province</h2>
+              <span class="scope-tag" data-scope data-scope-except="province"></span>
+            </header>
+            <p class="sub">Activity lines per province by completion level · completion rate at the end of each bar</p>
+            <div id="by-province"></div>
           </article>
           <article class="panel">
             <header class="panel-head">
@@ -210,7 +210,8 @@
       <h3>Settings (administrators)</h3>
       <p>Administrators see a <b>Settings</b> button. There they can choose which programs and provinces are included,
         whether to show lines with no target, which levels count toward the completion rate, the auto-refresh interval,
-        rows per page and the default view of Monitoring details. When something is left out, the Showing bar says so.</p>
+        rows per page and the default view of Monitoring details. When something is left out, the Showing bar says so.
+        Super admins also see <b>Accounts</b>, where they create viewer and admin accounts.</p>
 
       <h3>Keeping data up to date</h3>
       <ul>
@@ -261,6 +262,47 @@
         </label>
       </div>
 
+      <section id="set-accounts" hidden>
+        <h3>Accounts</h3>
+        <p class="set-hint">Create sign-in accounts for viewers or other administrators. New accounts and removals take effect for
+          everyone after you click <b>Copy accounts for everyone</b> and paste the list into <code>assets/js/config.js</code>.</p>
+        <div class="table-scroll acct-table"><table class="sub-table"><thead><tr><th>Username</th><th>Name</th><th>Role</th><th>Status</th><th></th></tr></thead>
+          <tbody id="acct-list"></tbody></table></div>
+        <fieldset class="acct-form">
+          <legend>New account</legend>
+          <div class="set-row">
+            <label>Username <input id="acct-user" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. jdelacruz"></label>
+            <label>Full name <input id="acct-name" autocomplete="off" placeholder="Shown in the header"></label>
+            <label>Role
+              <select id="acct-role">
+                <option value="viewer">Viewer — dashboard only</option>
+                <option value="admin">Admin — settings</option>
+                <option value="superadmin">Super admin — settings and accounts</option>
+              </select>
+            </label>
+            <label>Password <input id="acct-pass" type="password" autocomplete="new-password" placeholder="At least 10 characters"></label>
+            <label>Repeat password <input id="acct-pass2" type="password" autocomplete="new-password"></label>
+          </div>
+          <p id="acct-error" class="login-error" role="alert" hidden></p>
+          <div class="set-actions acct-actions">
+            <button type="button" id="acct-add" class="btn">Add account</button>
+          </div>
+        </fieldset>
+        <div id="acct-pending" class="set-note" hidden>
+          Some changes are not active yet.
+          <button type="button" id="acct-copy" class="btn">Copy accounts for everyone</button>
+          <button type="button" id="acct-discard" class="linkish">Discard changes</button>
+        </div>
+        <div id="acct-export" class="set-export" hidden>
+          <label for="acct-code">Accounts for everyone — <span id="acct-copied"></span></label>
+          <textarea id="acct-code" readonly rows="6"></textarea>
+          <ol>
+            <li>In <code>assets/js/config.js</code>, replace the whole <code>users: [ … ],</code> list (inside <code>auth</code>) with this text.</li>
+            <li>Raise the <code>?v=</code> number in <code>index.html</code>, then commit and push. Give each person their username and password.</li>
+          </ol>
+        </div>
+      </section>
+
       <div id="set-export" class="set-export" hidden>
         <label for="set-code">Settings for everyone — <span id="set-copied"></span></label>
         <textarea id="set-code" readonly rows="10"></textarea>
@@ -279,11 +321,11 @@
     </form>
   </dialog>
 
-  <script src="assets/js/config.js?v=11"></script>
-  <script src="assets/js/auth.js?v=11"></script>
-  <script src="assets/js/csv.js?v=11"></script>
-  <script src="assets/js/data-source.js?v=11"></script>
-  <script src="assets/js/charts.js?v=11"></script>
-  <script src="assets/js/app.js?v=11"></script>
+  <script src="assets/js/config.js?v=12"></script>
+  <script src="assets/js/auth.js?v=12"></script>
+  <script src="assets/js/csv.js?v=12"></script>
+  <script src="assets/js/data-source.js?v=12"></script>
+  <script src="assets/js/charts.js?v=12"></script>
+  <script src="assets/js/app.js?v=12"></script>
 </body>
 </html>
