@@ -45,6 +45,34 @@ window.FOD.config = {
     ],
   },
 
+  // Completion levels (Kankanaey with English). Thresholds are set in data-source.js statusOf().
+  // "counts" = included in the completion rate.
+  levels: [
+    { key: "done", name: "Nakdeng", english: "Completed", range: "100%", color: "#1a8a42", counts: true },
+    { key: "nearly", name: "Makmakdeng", english: "Nearly completed", range: "90–99%", color: "#8db62c", counts: true },
+    { key: "partial", name: "Daan makdeng", english: "Partially completed", range: "50–89%", color: "#f0962a", counts: true },
+    { key: "behind", name: "Manrugi pay lang", english: "Not yet completed", range: "0–49%", color: "#d9432f", counts: false },
+    { key: "notarget", name: "No target set", english: "Accomplishment without a target", range: "", color: "#9aa19b", counts: false },
+  ],
+
+  // Display name and crop icon per BANNER value (after "_PROGRAM" is removed).
+  // Icons: rice, corn, vegetable, sprout, leaf, livestock, pot, mountain, basket, cloud, shield, cluster, road.
+  programs: {
+    RICE: { label: "Rice", full: "Rice Program", icon: "rice" },
+    CORN: { label: "Corn", full: "Corn Program", icon: "corn" },
+    HVCDP: { label: "HVCDP", full: "High Value Crops Development Program", icon: "vegetable" },
+    SAAD: { label: "SAAD", full: "Special Area for Agricultural Development", icon: "sprout" },
+    OA: { label: "Organic Agriculture", full: "Organic Agriculture Program", icon: "leaf" },
+    LIVESTOCK: { label: "Livestock", full: "Livestock Program", icon: "livestock" },
+    NUPAP: { label: "NUPAP", full: "National Urban and Peri-Urban Agriculture Program", icon: "pot" },
+    "4K": { label: "4K", full: "Kabuhayan at Kaunlaran ng Kababayang Katutubo", icon: "mountain" },
+    APA: { label: "APA", full: "APA", icon: "basket" },
+    "AMIA-CRA": { label: "AMIA-CRA", full: "Adaptation and Mitigation Initiative in Agriculture", icon: "cloud" },
+    DRRM: { label: "DRRM", full: "Disaster Risk Reduction and Management", icon: "shield" },
+    F2C2: { label: "F2C2", full: "Farm and Fisheries Clustering and Consolidation", icon: "cluster" },
+    FMR: { label: "FMR", full: "Farm-to-Market Roads", icon: "road" },
+  },
+
   // Reload the sheet data automatically while the page is open (0 = off).
   // Paused while the browser tab is hidden; catches up when the tab is shown again.
   autoRefreshMinutes: 10,

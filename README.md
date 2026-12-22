@@ -26,20 +26,24 @@ quantity, amount, beneficiaries (male/female), groups and month.
 
 - All TARGET and ACCOMPLISHMENT rows with the same **program + MFO + province + municipality + activity** are combined into one
   **activity line**, and their quantities, amounts, beneficiaries and groups are summed (`aggregate()` in `assets/js/data-source.js`).
-- Status of each activity line:
-  - **Completed**: accomplished ≥ target
-  - **Partial**: some accomplishment, below target
-  - **Not yet accomplished**: target set, nothing reported
+- Completion level of each activity line (Kankanaey, with English; names, colours and ranges in `levels` in `config.js`,
+  thresholds in `statusOf()` in `data-source.js`):
+  - **Nakdeng** (Completed): 100% of target or more
+  - **Makmakdeng** (Nearly completed): 90–99%
+  - **Daan makdeng** (Partially completed): 50–89%
+  - **Manrugi pay lang** (Not yet completed): 0–49%
   - **No target set**: accomplishment with no matching TARGET row (usually a spelling or location mismatch between the two rows)
+- **Completion rate** = lines that are Nakdeng, Makmakdeng or Daan makdeng (50% or more of target) ÷ lines with a target.
+  The same rule is used in the summary, the program cards and every chart. Percentages are rounded down, so 99.6% shows as 99%.
 - **Period** filters the rows *before* they are combined, so "2nd quarter" compares Q2 targets with Q2 accomplishments.
   An accomplishment reported in Q2 against a target scheduled in another quarter therefore shows as "No target set" in the Q2 view.
   Rows without a month appear only in the whole-year view.
-- Units are mixed (hectares, bags, units…), so quantities are never added across activities. The completion rate counts activity lines.
+- Units are mixed (hectares, bags, units…). The completion rate counts activity lines. The monthly quantity chart adds quantities, so pick a unit in that chart for an exact comparison.
 - The AMOUNT column is entered in **thousands of pesos**; the dashboard multiplies it by 1,000 (`amountMultiplier` in `config.js`) and shows full pesos (₱).
 
 ## Using the dashboard
 
-Click **User guide** in the header (it also opens automatically on a person's first visit). The **Showing** bar under the filters, and the tag on each chart, always state which period, program, province and other filters are applied.
+Filters are in the left side bar (a **Filters** button on narrow screens). Click **User guide** in the header (it also opens automatically on a person's first visit). The **Showing** bar, and the tag on each chart, always state which period, program, province and other filters are applied.
 
 ## Login
 
@@ -73,5 +77,5 @@ After changing any CSS/JS file, bump the `?v=` number on the `<link>`/`<script>`
 - `assets/js/config.js`: data URL, column map, page size
 - `assets/js/csv.js`: CSV parser
 - `assets/js/data-source.js`: fetch, clean (place codes, month names, activity codes/units), combine into activity lines
-- `assets/js/charts.js`: dependency-free bar/column charts and tooltips
-- `assets/js/app.js`: filters, KPIs, charts, table, CSV export
+- `assets/js/charts.js`: dependency-free bar/column/ring charts, crop icons and tooltips
+- `assets/js/app.js`: side-bar filters, KPIs, charts, monitoring details (grouped table / cards, search, sort, fullscreen), CSV export

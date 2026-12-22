@@ -10,18 +10,21 @@
 //
 // Line (records combined per program + MFO + location + activity):
 // { key, banner, mfo, …location/activity fields…, target, accomplished, percent, status,
-//   targetAmount, accomplishedAmount, targetBeneficiaries, beneficiaries, male, female,
+//   targetAmount, accomplishedAmount, targetBeneficiaries, targetMale, targetFemale,
+//   beneficiaries, male, female,
 //   targetGroups, groups, entries: Record[], entryCount }
 window.FOD = window.FOD || {};
 
 (function () {
   const cfg = window.FOD.config;
 
+  // Completion levels (keys stored on each line; labels and colours live in app.js / config.js).
   const STATUS = {
-    COMPLETED: "Completed",
-    PARTIAL: "Partial",
-    PENDING: "Not yet accomplished",
-    NO_TARGET: "No target set",
+    DONE: "done", // Nakdeng — 100% or more of target
+    NEARLY: "nearly", // Makmakdeng — 90–99%
+    PARTIAL: "partial", // Daan makdeng — 50–89%
+    BEHIND: "behind", // Manrugi pay lang — 0–49%
+    NO_TARGET: "notarget", // accomplishment reported without a target
   };
 
   const NOT_SPECIFIED = "(Not specified)";
@@ -70,9 +73,12 @@ window.FOD = window.FOD || {};
   }
 
   function statusOf(target, accomplished) {
-    if (!target) return accomplished ? STATUS.NO_TARGET : STATUS.PENDING;
-    if (!accomplished) return STATUS.PENDING;
-    return accomplished >= target ? STATUS.COMPLETED : STATUS.PARTIAL;
+    if (!target) return accomplished ? STATUS.NO_TARGET : STATUS.BEHIND;
+    const p = (accomplished || 0) / target;
+    if (p >= 1) return STATUS.DONE;
+    if (p >= 0.9) return STATUS.NEARLY;
+    if (p >= 0.5) return STATUS.PARTIAL;
+    return STATUS.BEHIND;
   }
 
   function normalize(rows) {
@@ -142,6 +148,8 @@ window.FOD = window.FOD || {};
           targetAmount: 0,
           accomplishedAmount: 0,
           targetBeneficiaries: 0,
+          targetMale: 0,
+          targetFemale: 0,
           beneficiaries: 0,
           male: 0,
           female: 0,
@@ -157,6 +165,8 @@ window.FOD = window.FOD || {};
         l.target += r.quantity;
         l.targetAmount += r.amount;
         l.targetBeneficiaries += r.beneficiaries;
+        l.targetMale += r.male;
+        l.targetFemale += r.female;
         l.targetGroups += r.groups;
       } else {
         l.accomplished += r.quantity;
@@ -212,5 +222,5 @@ window.FOD = window.FOD || {};
   }
 
   window.FOD.STATUS = STATUS;
-  window.FOD.dataSource = { load, normalize, aggregate };
+  window.FOD.dataSource = { load, normalize, aggregate, statusOf };
 })();
