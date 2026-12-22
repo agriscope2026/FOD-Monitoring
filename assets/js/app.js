@@ -11,14 +11,43 @@
   const LEVELS = cfg.levels;
   const levelMeta = Object.fromEntries(LEVELS.map((l, i) => [l.key, { ...l, order: i }]));
   const SEGS = LEVELS.map((l) => ({ key: l.key, label: `${l.name} (${l.english})`, color: l.color }));
-  const COUNTED = LEVELS.filter((l) => l.counts).map((l) => l.key);
+
+  // ---------- Settings: config.js defaults, overridden by what an admin saved on this computer ----------
+  const SETTINGS_KEY = "fod-settings";
+  const DEFAULT_SETTINGS = {
+    hiddenPrograms: [],
+    hiddenProvinces: [],
+    showNoTarget: true,
+    countedLevels: ["done", "nearly", "partial"],
+    autoRefreshMinutes: 10,
+    pageSize: 50,
+    defaultView: "table",
+    ...(cfg.settings || {}),
+  };
+  function loadSettings() {
+    try {
+      return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}") };
+    } catch (_) {
+      return { ...DEFAULT_SETTINGS };
+    }
+  }
+  let settings = loadSettings();
+  const isCounted = (k) => k !== STATUS.NO_TARGET && settings.countedLevels.includes(k);
+  // "Nakdeng, Makmakdeng or Daan makdeng (50% or more of target)" — follows the setting.
+  function countedText() {
+    const names = LEVELS.filter((l) => isCounted(l.key)).map((l) => l.name);
+    const list = names.length > 1 ? names.slice(0, -1).join(", ") + " or " + names[names.length - 1] : names[0] || "—";
+    const std = ["done", "nearly", "partial"];
+    const isStd = settings.countedLevels.length === 3 && std.every((k) => settings.countedLevels.includes(k));
+    return list + (isStd ? " (50% or more of target)" : "");
+  }
   const levelText = (k) => (levelMeta[k] ? `${levelMeta[k].name} · ${levelMeta[k].english}` : k);
 
   // Completion rate = lines at 50% or more of target ÷ lines with a target.
   function rateOf(counts) {
     const total = Object.values(counts).reduce((n, v) => n + v, 0);
     const withTarget = total - (counts[STATUS.NO_TARGET] || 0);
-    const done = COUNTED.reduce((n, k) => n + (counts[k] || 0), 0);
+    const done = LEVELS.filter((l) => isCounted(l.key)).reduce((n, l) => n + (counts[l.key] || 0), 0);
     return { rate: withTarget ? done / withTarget : null, done, withTarget, total };
   }
   const levelCounts = (rows) => {
@@ -67,7 +96,9 @@
     q: "",
     sort: { key: "percent", dir: -1 },
     page: 0,
-    view: localStorage.getItem("fod-view") === "cards" ? "cards" : "table",
+    view: ["table", "cards"].includes(localStorage.getItem("fod-view")) ? localStorage.getItem("fod-view") : settings.defaultView,
+    fetchedAt: null,
+    fromCache: false,
     openGroups: new Set(),
     openLines: new Set(),
     monthUnit: "",
@@ -99,9 +130,9 @@
         state.openLines = new Set();
       }
       rebuildLines();
-      const when = new Date(res.fetchedAt).toLocaleString();
-      const every = cfg.autoRefreshMinutes ? ` · auto-refreshes every ${cfg.autoRefreshMinutes} min` : "";
-      $("#updated").textContent = (res.fromCache ? "Offline copy from " : "Updated ") + when + every;
+      state.fetchedAt = res.fetchedAt;
+      state.fromCache = res.fromCache;
+      showUpdated();
       const msg = $("#message");
       if (res.fromCache) {
         msg.hidden = false;
@@ -123,10 +154,19 @@
     }
   }
 
+  function showUpdated() {
+    if (!state.fetchedAt) return;
+    const when = new Date(state.fetchedAt).toLocaleString();
+    const every = settings.autoRefreshMinutes ? ` · auto-refreshes every ${settings.autoRefreshMinutes} min` : "";
+    $("#updated").textContent = (state.fromCache ? "Offline copy from " : "Updated ") + when + every;
+  }
+
+  // Checks every minute, so a changed auto-refresh setting takes effect without reloading.
   function startAutoRefresh() {
-    const ms = (cfg.autoRefreshMinutes || 0) * 60e3;
-    if (!ms) return;
-    const due = () => lastLoaded && Date.now() - lastLoaded >= ms;
+    const due = () => {
+      const ms = (settings.autoRefreshMinutes || 0) * 60e3;
+      return ms && lastLoaded && Date.now() - lastLoaded >= ms;
+    };
     setInterval(() => {
       if (!document.hidden && due()) refresh({ auto: true });
     }, 60e3);
@@ -143,8 +183,11 @@
     if (p[0] === "Q") return r.quarter === Number(p.slice(1));
     return r.month === Number(p.slice(1));
   }
+  // Programs and provinces an admin has turned off in Settings are left out of everything.
+  const included = (r) => !settings.hiddenPrograms.includes(r.banner) && !settings.hiddenProvinces.includes(r.province);
   function rebuildLines() {
-    state.lines = dataSource.aggregate(state.records.filter(inPeriod));
+    state.lines = dataSource.aggregate(state.records.filter((r) => inPeriod(r) && included(r)));
+    if (!settings.showNoTarget) state.lines = state.lines.filter((l) => l.status !== STATUS.NO_TARGET);
   }
 
   // ---------- Filtering ----------
@@ -291,6 +334,8 @@
     if (!has("banner")) fixed.push("All programs");
     if (!has("province")) fixed.push("All provinces");
     if (!has("period")) fixed.push("Whole year");
+    const hidden = settings.hiddenPrograms.map((b) => progMeta(b).label).concat(settings.hiddenProvinces);
+    if (!settings.showNoTarget) hidden.push("lines with no target");
     $("#scope").innerHTML =
       `<span class="scope-label">Showing</span>` +
       items
@@ -301,6 +346,9 @@
         )
         .join("") +
       fixed.map((t) => `<span class="chip fixed"><span class="k">${t}</span></span>`).join("") +
+      (hidden.length
+        ? `<span class="chip fixed hidden-chip" title="Left out by the administrator in Settings"><span class="k">Not included:</span> <b>${esc(hidden.join(", "))}</b></span>`
+        : "") +
       (items.length ? `<button type="button" class="clear-all" data-clear="*">Clear all</button>` : "");
 
     // Short tag on every panel so a chart is never read without its filter context.
@@ -397,7 +445,7 @@
       <div class="card tile hero">
         <div class="label">Completion rate · ${esc(periodLabel())}</div>
         <div class="value">${pct(rate)}</div>
-        <div class="note"><b>${fmt(done)}</b> of ${fmt(withTarget)} targeted activity lines are Nakdeng, Makmakdeng or Daan makdeng (50% or more of target)${
+        <div class="note"><b>${fmt(done)}</b> of ${fmt(withTarget)} targeted activity lines are ${esc(countedText())}${
           noTarget ? ` · <button type="button" class="linkish" data-level="${STATUS.NO_TARGET}">${fmt(noTarget)} with no target</button> not counted` : ""
         }</div>
         <div class="meter" aria-hidden="true">${meterSegs}</div>
@@ -537,12 +585,12 @@
     });
   }
   const detailLines = () => filtered().filter(matchesQuery);
-  const pageOf = (groups) => groups.slice(state.page * cfg.pageSize, (state.page + 1) * cfg.pageSize);
+  const pageOf = (groups) => groups.slice(state.page * settings.pageSize, (state.page + 1) * settings.pageSize);
 
   function renderDetails() {
     const lines = detailLines();
     const groups = sortRows(groupLines(lines));
-    const size = cfg.pageSize;
+    const size = settings.pageSize;
     const pages = Math.max(1, Math.ceil(groups.length / size));
     state.page = Math.min(state.page, pages - 1);
     const slice = pageOf(groups);
@@ -792,6 +840,138 @@
     $("#fullscreen").textContent = on ? "Exit fullscreen" : "Fullscreen";
   }
 
+  // ---------- Settings dialog (admins only) ----------
+  function settingsOptions(key) {
+    // Every value in the sheet (not only the visible ones), plus hidden values no longer in the sheet.
+    const counts = new Map();
+    for (const r of state.records) counts.set(r[key], (counts.get(r[key]) || 0) + 1);
+    const hidden = key === "banner" ? settings.hiddenPrograms : settings.hiddenProvinces;
+    hidden.forEach((v) => counts.has(v) || counts.set(v, 0));
+    return [...counts.entries()].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])));
+  }
+  function fillSettingsForm(s) {
+    $("#set-programs").innerHTML = settingsOptions("banner")
+      .map(
+        ([v, n]) => `<label class="set-check"><input type="checkbox" name="program" value="${esc(v)}"${s.hiddenPrograms.includes(v) ? "" : " checked"}>
+          ${progIcon(v)}<span>${esc(progMeta(v).label)} <small>${fmt(n)} rows</small></span></label>`
+      )
+      .join("");
+    $("#set-provinces").innerHTML = settingsOptions("province")
+      .map(
+        ([v, n]) => `<label class="set-check"><input type="checkbox" name="province" value="${esc(v)}"${s.hiddenProvinces.includes(v) ? "" : " checked"}>
+          <span>${esc(v)} <small>${fmt(n)} rows</small></span></label>`
+      )
+      .join("");
+    $("#set-levels").innerHTML = LEVELS.filter((l) => l.key !== STATUS.NO_TARGET)
+      .map(
+        (l) => `<label class="set-check"><input type="checkbox" name="level" value="${l.key}"${s.countedLevels.includes(l.key) ? " checked" : ""}>
+          <span class="f-swatch" style="background:${l.color}"></span><span>${esc(l.name)} <small>${esc(l.english)} · ${l.range}</small></span></label>`
+      )
+      .join("");
+    $("#set-notarget").checked = s.showNoTarget;
+    $("#set-refresh").value = String(s.autoRefreshMinutes);
+    $("#set-page").value = String(s.pageSize);
+    $("#set-view").value = s.defaultView;
+    $("#set-error").hidden = true;
+  }
+  function readSettingsForm() {
+    const unchecked = (name) => [...document.querySelectorAll(`#settings input[name="${name}"]:not(:checked)`)].map((i) => i.value);
+    return {
+      hiddenPrograms: unchecked("program"),
+      hiddenProvinces: unchecked("province"),
+      showNoTarget: $("#set-notarget").checked,
+      countedLevels: [...document.querySelectorAll('#settings input[name="level"]:checked')].map((i) => i.value),
+      autoRefreshMinutes: Number($("#set-refresh").value),
+      pageSize: Number($("#set-page").value),
+      defaultView: $("#set-view").value,
+    };
+  }
+  function settingsError(s) {
+    if (!document.querySelector('#settings input[name="program"]:checked')) return "Keep at least one program.";
+    if (!document.querySelector('#settings input[name="province"]:checked')) return "Keep at least one province.";
+    if (!s.countedLevels.length) return "Count at least one level in the completion rate.";
+    return "";
+  }
+  function applySettings(s) {
+    const viewChanged = s.defaultView !== settings.defaultView;
+    settings = s;
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
+    if (viewChanged) {
+      state.view = s.defaultView;
+      localStorage.removeItem("fod-view");
+    }
+    // Drop filters that point at data that is no longer shown.
+    if (s.hiddenPrograms.includes(state.filters.banner)) setNoRender("banner");
+    if (s.hiddenProvinces.includes(state.filters.province)) setNoRender("province");
+    if (!s.showNoTarget && state.filters.status === STATUS.NO_TARGET) state.filters.status = "";
+    state.page = 0;
+    rebuildLines();
+    render();
+    showUpdated();
+  }
+  function setNoRender(key) {
+    state.filters[key] = "";
+    FILTERS.filter((f) => f.dependsOn === key).forEach((f) => (state.filters[f.key] = ""));
+  }
+  function settingsCode(s) {
+    const list = (a) => "[" + a.map((v) => JSON.stringify(v)).join(", ") + "]";
+    return `  settings: {
+    hiddenPrograms: ${list(s.hiddenPrograms)},
+    hiddenProvinces: ${list(s.hiddenProvinces)},
+    showNoTarget: ${s.showNoTarget},
+    countedLevels: ${list(s.countedLevels)},
+    autoRefreshMinutes: ${s.autoRefreshMinutes},
+    pageSize: ${s.pageSize},
+    defaultView: ${JSON.stringify(s.defaultView)},
+  },`;
+  }
+  function initSettings() {
+    const dlg = $("#settings");
+    $("#settings-open").addEventListener("click", () => {
+      fillSettingsForm(settings);
+      $("#set-export").hidden = true;
+      dlg.showModal();
+    });
+    $("#settings-close").addEventListener("click", () => dlg.close());
+    dlg.addEventListener("click", (e) => {
+      if (e.target === dlg) dlg.close();
+      const b = e.target.closest("[data-check]");
+      if (b) document.querySelectorAll(`#settings input[name="${b.dataset.check}"]`).forEach((i) => (i.checked = b.dataset.value === "1"));
+    });
+    $("#set-reset").addEventListener("click", () => {
+      fillSettingsForm({ ...DEFAULT_SETTINGS });
+      $("#set-export").hidden = true;
+    });
+    $("#set-copy").addEventListener("click", async () => {
+      const s = readSettingsForm();
+      const err = settingsError(s);
+      $("#set-error").textContent = err;
+      $("#set-error").hidden = !err;
+      if (err) return;
+      const code = settingsCode(s);
+      $("#set-code").value = code;
+      $("#set-export").hidden = false;
+      $("#set-code").select();
+      $("#set-copied").textContent = "select the text and copy it (Ctrl+C)";
+      try {
+        await navigator.clipboard.writeText(code);
+        $("#set-copied").textContent = "copied to the clipboard";
+      } catch (_) {
+        /* keep the manual-copy hint */
+      }
+    });
+    $("#settings-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const s = readSettingsForm();
+      const err = settingsError(s);
+      $("#set-error").textContent = err;
+      $("#set-error").hidden = !err;
+      if (err) return;
+      applySettings(s);
+      dlg.close();
+    });
+  }
+
   // ---------- Init ----------
   document.addEventListener("DOMContentLoaded", () => {
     document.title = cfg.title;
@@ -945,7 +1125,10 @@
     });
 
     // Load data only after sign-in (see auth.js).
-    window.FOD.auth.whenAuthenticated(() => {
+    initSettings();
+    window.FOD.auth.whenAuthenticated((session) => {
+      const user = cfg.auth.users.find((u) => u.username === session.username);
+      $("#settings-open").hidden = !(user && user.role === "admin");
       if (!localStorage.getItem("fod-guide-seen")) {
         localStorage.setItem("fod-guide-seen", "1");
         guide.showModal();

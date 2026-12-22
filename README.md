@@ -14,7 +14,7 @@ To share it, host the folder on any static host (an internal server, GitHub Page
 
 `assets/js/config.js` → `sheetCsvUrl`: the monitoring tab, published to the web as CSV
 (Google Sheet → File → Share → Publish to web). Google refreshes the published copy about every 5 minutes.
-The dashboard fetches it on load, on **Refresh data**, and automatically every 10 minutes while the page is open (`autoRefreshMinutes` in `config.js`; paused while the tab is hidden). If the sheet can't be reached, it shows the last copy loaded in that browser.
+The dashboard fetches it on load, on **Refresh data**, and automatically every 10 minutes while the page is open (`settings.autoRefreshMinutes` in `config.js`; paused while the tab is hidden). If the sheet can't be reached, it shows the last copy loaded in that browser.
 
 Columns are read **by position** (see `columns` in `config.js`), because the last column (MACHINERIES / INFRA) has no header.
 If columns are inserted or moved in the sheet, update those numbers.
@@ -44,6 +44,20 @@ quantity, amount, beneficiaries (male/female), groups and month.
 ## Using the dashboard
 
 Filters are in the left side bar (a **Filters** button on narrow screens). Click **User guide** in the header (it also opens automatically on a person's first visit). The **Showing** bar, and the tag on each chart, always state which period, program, province and other filters are applied.
+
+## Settings (admins)
+
+Accounts with `role: "admin"` in `config.auth.users` see a **Settings** button. It controls:
+
+- which programs and provinces are included (unticked ones are left out of every number, chart, table and export,
+  and the Showing bar lists them as "Not included");
+- whether "No target set" lines are shown;
+- which levels count toward the completion rate (default: Nakdeng, Makmakdeng, Daan makdeng);
+- auto-refresh interval, activities per page and the default Monitoring details view.
+
+The site has no server, so **Save** applies the settings in that browser only. To apply them for everyone, click
+**Copy settings for everyone**, replace the `settings: { … },` block in `assets/js/config.js` with the copied text,
+raise the `?v=` number in `index.html`, and push. Like the login, this is a convenience, not access control.
 
 ## Login
 

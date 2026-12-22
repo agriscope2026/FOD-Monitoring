@@ -28,6 +28,11 @@
       <input id="u" required pattern="[a-z0-9._-]+" autocomplete="off">
       <label for="n">Full name (shown in the header)</label>
       <input id="n" required autocomplete="off">
+      <label for="r">Role</label>
+      <select id="r" style="width:100%;font:inherit;padding:8px 10px;border:1px solid #d9ddd6;border-radius:4px">
+        <option value="viewer">Viewer — sees the dashboard</option>
+        <option value="admin">Admin — can also open Settings</option>
+      </select>
       <label for="p">Password (at least 10 characters)</label>
       <input id="p" type="password" required minlength="10" autocomplete="new-password">
       <label for="p2">Repeat password</label>
@@ -54,6 +59,7 @@
       const u = document.getElementById("u").value.trim().toLowerCase();
       const n = document.getElementById("n").value.trim();
       const p = document.getElementById("p").value;
+      const r = document.getElementById("r").value;
       err.hidden = true;
       if (p !== document.getElementById("p2").value) {
         err.textContent = "The two passwords don't match.";
@@ -65,7 +71,7 @@
       const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: ITERATIONS }, key, 256);
       const esc = (s) => s.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
       document.getElementById("line").value =
-        `{ username: "${esc(u)}", name: "${esc(n)}", salt: "${hex(salt)}", hash: "${hex(bits)}" },`;
+        `{ username: "${esc(u)}", name: "${esc(n)}", role: "${r}", salt: "${hex(salt)}", hash: "${hex(bits)}" },`;
       document.getElementById("out").hidden = false;
       document.getElementById("p").value = document.getElementById("p2").value = "";
     });

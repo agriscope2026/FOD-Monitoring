@@ -41,18 +41,18 @@ window.FOD.config = {
     sessionHours: 12, // signed-in time without "Keep me signed in"
     rememberDays: 7, // signed-in time with "Keep me signed in"
     users: [
-      { username: "admin", name: "Administrator", salt: "00331006393eee3a2f9709237562d0b7", hash: "bf349b0bbe8d1519a726caa96979e04145aacd55d4eb6d79d3ff2f24dc2a10d0" },
+      { username: "admin", name: "Administrator", role: "admin", salt: "00331006393eee3a2f9709237562d0b7", hash: "bf349b0bbe8d1519a726caa96979e04145aacd55d4eb6d79d3ff2f24dc2a10d0" },
     ],
   },
 
   // Completion levels (Kankanaey with English). Thresholds are set in data-source.js statusOf().
-  // "counts" = included in the completion rate.
+  // Which levels count toward the completion rate is a setting (settings.countedLevels below).
   levels: [
-    { key: "done", name: "Nakdeng", english: "Completed", range: "100%", color: "#1a8a42", counts: true },
-    { key: "nearly", name: "Makmakdeng", english: "Nearly completed", range: "90–99%", color: "#8db62c", counts: true },
-    { key: "partial", name: "Daan makdeng", english: "Partially completed", range: "50–89%", color: "#f0962a", counts: true },
-    { key: "behind", name: "Manrugi pay lang", english: "Not yet completed", range: "0–49%", color: "#d9432f", counts: false },
-    { key: "notarget", name: "No target set", english: "Accomplishment without a target", range: "", color: "#9aa19b", counts: false },
+    { key: "done", name: "Nakdeng", english: "Completed", range: "100%", color: "#1a8a42" },
+    { key: "nearly", name: "Makmakdeng", english: "Nearly completed", range: "90–99%", color: "#8db62c" },
+    { key: "partial", name: "Daan makdeng", english: "Partially completed", range: "50–89%", color: "#f0962a" },
+    { key: "behind", name: "Manrugi pay lang", english: "Not yet completed", range: "0–49%", color: "#d9432f" },
+    { key: "notarget", name: "No target set", english: "Accomplishment without a target", range: "", color: "#9aa19b" },
   ],
 
   // Display name and crop icon per BANNER value (after "_PROGRAM" is removed).
@@ -73,10 +73,17 @@ window.FOD.config = {
     FMR: { label: "FMR", full: "Farm-to-Market Roads", icon: "road" },
   },
 
-  // Reload the sheet data automatically while the page is open (0 = off).
-  // Paused while the browser tab is hidden; catches up when the tab is shown again.
-  autoRefreshMinutes: 10,
+  // Dashboard settings for everyone. An admin can change them in Settings (saved on that computer)
+  // and use "Copy settings for everyone" there to get a replacement for this block.
+  settings: {
+    hiddenPrograms: [], // BANNER values left out of the whole dashboard, e.g. ["LIVESTOCK"]
+    hiddenProvinces: [], // provinces left out, e.g. ["Region-wide"]
+    showNoTarget: true, // show activity lines that have an accomplishment but no target
+    countedLevels: ["done", "nearly", "partial"], // levels counted in the completion rate
+    autoRefreshMinutes: 10, // reload the sheet while the page is open (0 = off); paused while the tab is hidden
+    pageSize: 50, // activities per page in Monitoring details
+    defaultView: "table", // "table" or "cards"
+  },
 
-  pageSize: 50,
   cacheKey: "fod-monitoring-cache-v2",
 };

@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FOD Monitoring Dashboard</title>
-  <link rel="stylesheet" href="assets/css/styles.css?v=10">
+  <link rel="stylesheet" href="assets/css/styles.css?v=11">
   <script>if (localStorage.getItem("fod-theme") === "dark") document.documentElement.dataset.theme = "dark";</script>
 </head>
 <body>
   <section id="login" class="login" hidden>
     <form id="login-form" class="login-card" autocomplete="on">
       <div class="login-brand">
-        <img src="assets/img/da-da-car-logo.png?v=10" alt="Department of Agriculture and DA – Cordillera Administrative Region logos">
+        <img src="assets/img/da-da-car-logo.png?v=11" alt="Department of Agriculture and DA – Cordillera Administrative Region logos">
         <span class="org">Department of Agriculture · Cordillera Administrative Region</span>
         <h1>FOD Monitoring Dashboard</h1>
         <p>Sign in to continue</p>
@@ -31,7 +31,7 @@
   <header class="appbar">
     <div class="wrap appbar-inner">
       <div class="brand">
-        <img class="brand-logo" src="assets/img/da-da-car-logo.png?v=10" alt="Department of Agriculture and DA – Cordillera Administrative Region logos" onerror="this.hidden=true">
+        <img class="brand-logo" src="assets/img/da-da-car-logo.png?v=11" alt="Department of Agriculture and DA – Cordillera Administrative Region logos" onerror="this.hidden=true">
         <div class="brand-text">
           <span class="org">Department of Agriculture · Cordillera Administrative Region</span>
           <h1 id="title">FOD Monitoring Dashboard</h1>
@@ -41,6 +41,7 @@
       <div class="appbar-actions">
         <button id="guide-open" type="button" class="btn ghost">User guide</button>
         <button id="theme" type="button" class="btn ghost" aria-pressed="false">Dark mode</button>
+        <button id="settings-open" type="button" class="btn ghost" hidden>Settings</button>
         <span class="user"><span id="user-name"></span><button id="sign-out" type="button" class="btn ghost">Sign out</button></span>
       </div>
     </div>
@@ -206,6 +207,11 @@
         <li><b>Export CSV</b> downloads every activity line currently shown, for Excel.</li>
       </ul>
 
+      <h3>Settings (administrators)</h3>
+      <p>Administrators see a <b>Settings</b> button. There they can choose which programs and provinces are included,
+        whether to show lines with no target, which levels count toward the completion rate, the auto-refresh interval,
+        rows per page and the default view of Monitoring details. When something is left out, the Showing bar says so.</p>
+
       <h3>Keeping data up to date</h3>
       <ul>
         <li>Enter data in the Google Sheet as usual. The dashboard reloads every 10 minutes while open; click <b>Refresh data</b> for the latest right away.</li>
@@ -214,11 +220,70 @@
     </div>
   </dialog>
 
-  <script src="assets/js/config.js?v=10"></script>
-  <script src="assets/js/auth.js?v=10"></script>
-  <script src="assets/js/csv.js?v=10"></script>
-  <script src="assets/js/data-source.js?v=10"></script>
-  <script src="assets/js/charts.js?v=10"></script>
-  <script src="assets/js/app.js?v=10"></script>
+  <dialog id="settings" class="guide settings" aria-labelledby="settings-title">
+    <header class="guide-head">
+      <h2 id="settings-title">Settings</h2>
+      <button type="button" class="btn ghost-dark" id="settings-close" aria-label="Close settings">Close</button>
+    </header>
+    <form id="settings-form" class="guide-body">
+      <p class="set-note">Saved changes apply on <b>this computer</b> straight away. To apply them for <b>everyone</b>,
+        click <b>Copy settings for everyone</b> and paste the result into <code>assets/js/config.js</code>.</p>
+
+      <h3>Data to show</h3>
+      <fieldset>
+        <legend>Programs <span class="set-tools"><button type="button" data-check="program" data-value="1">Select all</button> · <button type="button" data-check="program" data-value="0">Clear all</button></span></legend>
+        <div id="set-programs" class="set-grid"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Provinces <span class="set-tools"><button type="button" data-check="province" data-value="1">Select all</button> · <button type="button" data-check="province" data-value="0">Clear all</button></span></legend>
+        <div id="set-provinces" class="set-grid"></div>
+      </fieldset>
+      <label class="set-check wide"><input type="checkbox" id="set-notarget"> <span>Show activity lines that have an accomplishment but no target (“No target set”)</span></label>
+      <p class="set-hint">Unticked programs and provinces are left out of every number, chart, table and export. The Showing bar tells viewers what is not included.</p>
+
+      <h3>Completion rate</h3>
+      <p class="set-hint">Levels counted as accomplished in the completion rate (summary and every chart):</p>
+      <div id="set-levels" class="set-grid"></div>
+
+      <h3>Display</h3>
+      <div class="set-row">
+        <label>Auto-refresh
+          <select id="set-refresh">
+            <option value="0">Off</option><option value="5">Every 5 minutes</option><option value="10">Every 10 minutes</option>
+            <option value="15">Every 15 minutes</option><option value="30">Every 30 minutes</option>
+          </select>
+        </label>
+        <label>Activities per page
+          <select id="set-page"><option value="25">25</option><option value="50">50</option><option value="100">100</option></select>
+        </label>
+        <label>Monitoring details opens in
+          <select id="set-view"><option value="table">Table view</option><option value="cards">Card view</option></select>
+        </label>
+      </div>
+
+      <div id="set-export" class="set-export" hidden>
+        <label for="set-code">Settings for everyone — <span id="set-copied"></span></label>
+        <textarea id="set-code" readonly rows="10"></textarea>
+        <ol>
+          <li>In <code>assets/js/config.js</code>, replace the whole <code>settings: { … },</code> block with this text.</li>
+          <li>Raise the <code>?v=</code> number in <code>index.html</code>, then commit and push.</li>
+        </ol>
+      </div>
+      <p id="set-error" class="login-error" role="alert" hidden></p>
+
+      <div class="set-actions">
+        <button type="button" id="set-reset" class="btn">Reset to defaults</button>
+        <button type="button" id="set-copy" class="btn">Copy settings for everyone</button>
+        <button type="submit" class="btn primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="assets/js/config.js?v=11"></script>
+  <script src="assets/js/auth.js?v=11"></script>
+  <script src="assets/js/csv.js?v=11"></script>
+  <script src="assets/js/data-source.js?v=11"></script>
+  <script src="assets/js/charts.js?v=11"></script>
+  <script src="assets/js/app.js?v=11"></script>
 </body>
 </html>
