@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FOD Monitoring Dashboard</title>
-  <link rel="stylesheet" href="assets/css/styles.css?v=13">
+  <link rel="stylesheet" href="assets/css/styles.css?v=14">
   <script>if (localStorage.getItem("fod-theme") === "dark") document.documentElement.dataset.theme = "dark";</script>
 </head>
 <body>
   <section id="login" class="login" hidden>
     <form id="login-form" class="login-card" autocomplete="on">
       <div class="login-brand">
-        <img src="assets/img/da-da-car-logo.png?v=13" alt="Department of Agriculture and DA – Cordillera Administrative Region logos">
+        <img src="assets/img/da-da-car-logo.png?v=14" alt="Department of Agriculture and DA – Cordillera Administrative Region logos">
         <span class="org">Department of Agriculture · Cordillera Administrative Region</span>
         <h1>FOD Monitoring Dashboard</h1>
         <p>Sign in to continue</p>
@@ -31,7 +31,7 @@
   <header class="appbar">
     <div class="wrap appbar-inner">
       <div class="brand">
-        <img class="brand-logo" src="assets/img/da-da-car-logo.png?v=13" alt="Department of Agriculture and DA – Cordillera Administrative Region logos" onerror="this.hidden=true">
+        <img class="brand-logo" src="assets/img/da-da-car-logo.png?v=14" alt="Department of Agriculture and DA – Cordillera Administrative Region logos" onerror="this.hidden=true">
         <div class="brand-text">
           <span class="org">Department of Agriculture · Cordillera Administrative Region</span>
           <h1 id="title">FOD Monitoring Dashboard</h1>
@@ -60,8 +60,9 @@
         <select id="f-month" aria-label="Month"></select>
       </section>
       <section class="f-group">
-        <h3>Program</h3>
-        <div id="f-banner" class="f-list"></div>
+        <h3 class="f-head">Program <span id="prog-count" class="f-count">All</span>
+          <button type="button" id="prog-all" class="link-btn" hidden>Show all</button></h3>
+        <div id="f-banner" class="f-list" role="group" aria-label="Programs: tick one or more"></div>
       </section>
       <section class="f-group">
         <h3><label for="f-mfo">MFO / Subprogram</label></h3>
@@ -190,6 +191,7 @@
       <ol>
         <li><b>Period</b> — whole year, a quarter or a month. It compares that period's targets with that period's accomplishments.</li>
         <li><b>Program, MFO, Province, Municipality, Completion level</b> — narrow the whole dashboard. Click a selected item again to remove it.</li>
+        <li><b>Program</b> has checkboxes: tick several programs to see them together. <b>Show all</b> unticks them all.</li>
         <li>You can also <b>click a bar</b> in a chart to filter by it.</li>
       </ol>
       <p>The <b>Showing</b> bar always lists what is selected and stays at the top while you scroll. Click <b>×</b> on a chip to remove that filter.</p>
@@ -321,11 +323,11 @@
     </form>
   </dialog>
 
-  <script src="assets/js/config.js?v=13"></script>
-  <script src="assets/js/auth.js?v=13"></script>
-  <script src="assets/js/csv.js?v=13"></script>
-  <script src="assets/js/data-source.js?v=13"></script>
-  <script src="assets/js/charts.js?v=13"></script>
-  <script src="assets/js/app.js?v=13"></script>
+  <script src="assets/js/config.js?v=14"></script>
+  <script src="assets/js/auth.js?v=14"></script>
+  <script src="assets/js/csv.js?v=14"></script>
+  <script src="assets/js/data-source.js?v=14"></script>
+  <script src="assets/js/charts.js?v=14"></script>
+  <script src="assets/js/app.js?v=14"></script>
 </body>
 </html>

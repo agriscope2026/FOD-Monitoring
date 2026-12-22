@@ -142,13 +142,15 @@ window.FOD = window.FOD || {};
       return;
     }
     const max = Math.max(...rows.map((r) => r.total), 1);
+    const ak = opts.activeKey;
+    const isAct = (k) => (Array.isArray(ak) ? ak.includes(k) : ak != null && ak !== "" && ak === k);
     container.innerHTML =
       legend(segs) +
-      `<div class="hbars${opts.activeKey && rows.some((r) => r.key === opts.activeKey) ? " has-active" : ""}">${rows
+      `<div class="hbars${rows.some((r) => isAct(r.key)) ? " has-active" : ""}">${rows
         .map(
           (r, i) => `
-        <div class="name${opts.activeKey === r.key ? " active" : ""}" data-i="${i}" title="${esc(r.label)}">${opts.iconOf ? opts.iconOf(r) : ""}<span>${esc(r.label)}</span></div>
-        <div class="track${opts.activeKey === r.key ? " active" : ""}" data-i="${i}" tabindex="0" role="button" aria-label="${esc(r.label)}: ${r.total} activity lines">
+        <div class="name${isAct(r.key) ? " active" : ""}" data-i="${i}" title="${esc(r.label)}">${opts.iconOf ? opts.iconOf(r) : ""}<span>${esc(r.label)}</span></div>
+        <div class="track${isAct(r.key) ? " active" : ""}" data-i="${i}" tabindex="0" role="button" aria-label="${esc(r.label)}: ${r.total} activity lines">
           <div class="stack" style="width:${(r.total / max) * 100}%">${segs
             .filter((s) => r.counts[s.key])
             .map((s) => `<span style="flex:${r.counts[s.key]};background:${s.color}"></span>`)

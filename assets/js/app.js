@@ -68,6 +68,7 @@
     { key: "municipality", label: "Municipality", dependsOn: "province" },
     { key: "status", label: "Level", display: (v) => levelMeta[v]?.name || v },
   ];
+  const MULTI = new Set(["banner"]); // filters that take several values (checkboxes)
   const filterDef = Object.fromEntries(FILTERS.map((f) => [f.key, f]));
   const display = (key, v) => (filterDef[key]?.display ? filterDef[key].display(v) : v);
 
@@ -92,7 +93,7 @@
     records: [],
     lines: [],
     period: "", // "" = whole year, "Q1".."Q4", "M1".."M12"
-    filters: Object.fromEntries(FILTERS.map((f) => [f.key, ""])),
+    filters: Object.fromEntries(FILTERS.map((f) => [f.key, MULTI.has(f.key) ? [] : ""])),
     q: "",
     sort: { key: "percent", dir: -1 },
     page: 0,
@@ -196,7 +197,9 @@
     for (const def of FILTERS) {
       if (def.key === except) continue;
       const v = f[def.key];
-      if (v !== "" && String(r[def.key]) !== v) return false;
+      if (Array.isArray(v)) {
+        if (v.length && !v.includes(String(r[def.key]))) return false;
+      } else if (v !== "" && String(r[def.key]) !== v) return false;
     }
     return true;
   }
@@ -221,16 +224,22 @@
     rebuildLines();
     render();
   }
+  // Programs can be several at once (an array; empty = all). Every other filter is one value.
+  const emptyOf = (key) => (MULTI.has(key) ? [] : "");
   function setFilter(key, value) {
     state.filters[key] = value;
-    FILTERS.filter((f) => f.dependsOn === key).forEach((f) => (state.filters[f.key] = ""));
+    FILTERS.filter((f) => f.dependsOn === key).forEach((f) => (state.filters[f.key] = emptyOf(f.key)));
     state.page = 0;
     render();
   }
-  const toggleFilter = (key, value) => setFilter(key, state.filters[key] === value ? "" : value);
+  function toggleFilter(key, value) {
+    const cur = state.filters[key];
+    if (Array.isArray(cur)) setFilter(key, cur.includes(value) ? cur.filter((v) => v !== value) : [...cur, value]);
+    else setFilter(key, cur === value ? "" : value);
+  }
 
   function clearAll() {
-    Object.keys(state.filters).forEach((k) => (state.filters[k] = ""));
+    Object.keys(state.filters).forEach((k) => (state.filters[k] = emptyOf(k)));
     state.period = "";
     state.page = 0;
     rebuildLines();
@@ -238,7 +247,7 @@
   }
   function clearOne(key) {
     if (key === "period") setPeriod("");
-    else setFilter(key, "");
+    else setFilter(key, emptyOf(key));
   }
 
   // Option counts for one filter, under all the *other* active filters.
@@ -273,15 +282,20 @@
     const progs = [...progCounts.entries()]
       .map(([k, c]) => ({ k, c, n: Object.values(c).reduce((a, b) => a + b, 0) }))
       .sort((a, b) => b.n - a.n);
-    if (state.filters.banner && !progCounts.has(state.filters.banner)) progs.push({ k: state.filters.banner, c: levelCounts([]), n: 0 });
+    const selProgs = state.filters.banner;
+    for (const k of selProgs) if (!progCounts.has(k)) progs.push({ k, c: levelCounts([]), n: 0 });
     $("#f-banner").innerHTML = progs
       .map(({ k, c, n }) => {
         const { rate } = rateOf(c);
-        return `<button type="button" class="f-item${state.filters.banner === k ? " on" : ""}" data-f="banner" data-v="${esc(k)}" title="${esc(progMeta(k).full)}">
+        const on = selProgs.includes(k);
+        return `<label class="f-item f-check${on ? " on" : ""}" title="${esc(progMeta(k).full)}">
+          <input type="checkbox" data-prog value="${esc(k)}"${on ? " checked" : ""}>
           ${progIcon(k)}<span class="f-name">${esc(progMeta(k).label)}</span>
-          <span class="f-meta" title="Completion rate · ${fmt(n)} activity lines">${pct(rate)}</span></button>`;
+          <span class="f-meta" title="Completion rate · ${fmt(n)} activity lines">${pct(rate)}</span></label>`;
       })
       .join("");
+    $("#prog-count").textContent = selProgs.length ? `${selProgs.length} selected` : "All";
+    $("#prog-all").hidden = !selProgs.length;
 
     // Province list
     const provCounts = optionCounts("province");
@@ -323,7 +337,12 @@
   function activeScope() {
     const out = [];
     if (state.period) out.push({ key: "period", label: "Period", value: periodLabel() });
-    for (const f of FILTERS) if (state.filters[f.key]) out.push({ key: f.key, label: f.label, value: display(f.key, state.filters[f.key]) });
+    for (const f of FILTERS) {
+      const v = state.filters[f.key];
+      if (Array.isArray(v)) {
+        if (v.length) out.push({ key: f.key, label: v.length > 1 ? f.label + "s" : f.label, value: v.map((x) => display(f.key, x)).join(", ") });
+      } else if (v) out.push({ key: f.key, label: f.label, value: display(f.key, v) });
+    }
     return out;
   }
 
@@ -342,7 +361,7 @@
       items
         .map(
           (i) =>
-            `<span class="chip">${i.key === "banner" ? progIcon(state.filters.banner, "ico chip-ico") : ""}<span class="k">${esc(i.label)}:</span> <b>${esc(i.value)}</b>` +
+            `<span class="chip">${i.key === "banner" ? state.filters.banner.map((b) => progIcon(b, "ico chip-ico")).join("") : ""}<span class="k">${esc(i.label)}:</span> <b>${esc(i.value)}</b>` +
             `<button type="button" data-clear="${i.key}" aria-label="Remove ${esc(i.label)} filter" title="Remove">×</button></span>`
         )
         .join("") +
@@ -902,7 +921,10 @@
       localStorage.removeItem("fod-view");
     }
     // Drop filters that point at data that is no longer shown.
-    if (s.hiddenPrograms.includes(state.filters.banner)) setNoRender("banner");
+    if (state.filters.banner.some((b) => s.hiddenPrograms.includes(b))) {
+      state.filters.banner = state.filters.banner.filter((b) => !s.hiddenPrograms.includes(b));
+      state.filters.mfo = "";
+    }
     if (s.hiddenProvinces.includes(state.filters.province)) setNoRender("province");
     if (!s.showNoTarget && state.filters.status === STATUS.NO_TARGET) state.filters.status = "";
     state.page = 0;
@@ -911,8 +933,8 @@
     showUpdated();
   }
   function setNoRender(key) {
-    state.filters[key] = "";
-    FILTERS.filter((f) => f.dependsOn === key).forEach((f) => (state.filters[f.key] = ""));
+    state.filters[key] = emptyOf(key);
+    FILTERS.filter((f) => f.dependsOn === key).forEach((f) => (state.filters[f.key] = emptyOf(f.key)));
   }
   function settingsCode(s) {
     const list = (a) => "[" + a.map((v) => JSON.stringify(v)).join(", ") + "]";
@@ -1153,11 +1175,13 @@
     side.addEventListener("click", (e) => {
       const pb = e.target.closest("[data-period]");
       if (pb) return setPeriod(pb.dataset.period);
+      if (e.target.closest("#prog-all")) return setFilter("banner", []);
       const it = e.target.closest("[data-f]");
       if (it) return toggleFilter(it.dataset.f, it.dataset.v);
     });
     side.addEventListener("change", (e) => {
       if (e.target.id === "f-month") return setPeriod(e.target.value);
+      if (e.target.matches("input[data-prog]")) return toggleFilter("banner", e.target.value);
       if (e.target.dataset.key) setFilter(e.target.dataset.key, e.target.value);
     });
     $("#clear-filters").addEventListener("click", clearAll);

@@ -43,7 +43,7 @@ quantity, amount, beneficiaries (male/female), groups and month.
 
 ## Using the dashboard
 
-Filters are in the left side bar (a **Filters** button on narrow screens). Click **User guide** in the header (it also opens automatically on a person's first visit). The **Showing** bar, and the tag on each chart, always state which period, program, province and other filters are applied.
+Filters are in the left side bar (a **Filters** button on narrow screens). Click **User guide** in the header (it also opens automatically on a person's first visit). The **Showing** bar, and the tag on each chart, always state which period, program, province and other filters are applied. Programs have checkboxes, so several can be viewed together (tick Corn and Rice, for example); **Show all** clears them. Clicking a bar in *Status by program* also ticks or unticks that program.
 
 ## Settings (admins)
 
