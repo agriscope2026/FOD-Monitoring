@@ -76,8 +76,6 @@
   const $ = (sel) => document.querySelector(sel);
   const sum = (rows, k) => rows.reduce((n, r) => n + (r[k] || 0), 0);
   const peso = (n) => "₱" + Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const pesoShort = (n) =>
-    n >= 1e9 ? "₱" + (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? "₱" + (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? "₱" + (n / 1e3).toFixed(1) + "K" : peso(n);
   const amt = (n) => (n ? n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—");
 
   // ---------- Loading ----------
@@ -237,8 +235,8 @@
       .map(({ k, c, n }) => {
         const { rate } = rateOf(c);
         return `<button type="button" class="f-item${state.filters.banner === k ? " on" : ""}" data-f="banner" data-v="${esc(k)}" title="${esc(progMeta(k).full)}">
-          <span class="f-ico">${progIcon(k)}</span><span class="f-name">${esc(progMeta(k).label)}</span>
-          <span class="f-meta">${pct(rate)}<small>${fmt(n)} lines</small></span></button>`;
+          ${progIcon(k)}<span class="f-name">${esc(progMeta(k).label)}</span>
+          <span class="f-meta" title="Completion rate · ${fmt(n)} activity lines">${pct(rate)}</span></button>`;
       })
       .join("");
 
@@ -249,7 +247,7 @@
     $("#f-province").innerHTML = provs
       .map(
         (v) => `<button type="button" class="f-item compact${state.filters.province === v ? " on" : ""}" data-f="province" data-v="${esc(v)}">
-          <span class="f-pin"></span><span class="f-name">${esc(v)}</span><span class="f-meta"><small>${fmt(provCounts.get(v) || 0)}</small></span></button>`
+          <span class="f-name">${esc(v)}</span><span class="f-meta">${fmt(provCounts.get(v) || 0)}</span></button>`
       )
       .join("");
 
@@ -260,7 +258,7 @@
         lvCounts.get(l.key) || state.filters.status === l.key ? "" : " disabled"
       }>
         <span class="f-swatch" style="background:${l.color}"></span><span class="f-name">${esc(l.name)}<small>${esc(l.english)}${l.range ? " · " + l.range : ""}</small></span>
-        <span class="f-meta"><small>${fmt(lvCounts.get(l.key) || 0)}</small></span></button>`
+        <span class="f-meta">${fmt(lvCounts.get(l.key) || 0)}</span></button>`
     ).join("");
 
     // Dropdowns
@@ -344,38 +342,28 @@
     const rows = filtered();
     renderSidebar();
     renderScope();
-    // The summary ignores the level filter so every level stays visible; the chosen one is highlighted.
-    renderOverview(state.lines.filter((r) => matches(r, "status")));
-    renderBeneficiaries(rows);
-    renderAmount(rows);
-    renderPrograms();
+    // The status tiles ignore the level filter so every level stays visible; the chosen one is highlighted.
+    renderKpis(state.lines.filter((r) => matches(r, "status")));
+    renderKpis2(rows);
 
-    $("#level-legend").innerHTML = LEVELS.map(
-      (l) => `<span><i style="background:${l.color}"></i><b>${esc(l.name)}</b> ${esc(l.english)}${l.range ? ` <em>${l.range}</em>` : ""}</span>`
-    ).join("");
+    // Each chart shows every value of its own dimension (others filtered), with the selected one highlighted.
+    const barOpts = (key) => ({ activeKey: state.filters[key], onSelect: (k) => toggleFilter(key, k), endLabel, tipFooter });
+    charts.stackedBars(
+      $("#by-program"),
+      countBy(state.lines.filter((r) => matches(r, "banner")), "banner", (k) => progMeta(k).label),
+      SEGS,
+      { ...barOpts("banner"), iconOf: (r) => progIcon(r.key) }
+    );
+    charts.stackedBars($("#by-province"), countBy(state.lines.filter((r) => matches(r, "province")), "province"), SEGS, barOpts("province"));
 
-    const provRows = state.lines.filter((r) => matches(r, "province"));
-    charts.stackedBars($("#by-province"), countBy(provRows, "province"), SEGS, {
-      activeKey: state.filters.province,
-      onSelect: (k) => toggleFilter("province", k),
-      endLabel,
-      tipFooter,
-    });
-
-    const mfoRows = state.lines.filter((r) => matches(r, "mfo"));
-    const mfo = countBy(mfoRows, "mfo");
+    const mfo = countBy(state.lines.filter((r) => matches(r, "mfo")), "mfo");
     const topN = 12;
     let mfoShown = mfo.slice(0, topN);
     if (state.filters.mfo && !mfoShown.some((m) => m.key === state.filters.mfo)) {
       const sel = mfo.find((m) => m.key === state.filters.mfo);
       if (sel) mfoShown = mfoShown.slice(0, topN - 1).concat(sel);
     }
-    charts.stackedBars($("#by-mfo"), mfoShown, SEGS, {
-      activeKey: state.filters.mfo,
-      onSelect: (k) => toggleFilter("mfo", k),
-      endLabel,
-      tipFooter,
-    });
+    charts.stackedBars($("#by-mfo"), mfoShown, SEGS, barOpts("mfo"));
     $("#mfo-sub").textContent =
       (mfo.length > topN ? `Top ${topN} of ${mfo.length} subprograms by activity lines` : "Activity lines per subprogram by completion level") +
       " · completion rate at the end of each bar";
@@ -384,138 +372,72 @@
     renderDetails();
   }
 
-  function renderOverview(rows) {
-    const c = levelCounts(rows);
-    const { rate, done, withTarget } = rateOf(c);
-    const ringSegs = LEVELS.filter((l) => l.key !== STATUS.NO_TARGET).map((l) => ({ color: l.color, value: c[l.key], label: l.name }));
-    const noTarget = c[STATUS.NO_TARGET];
-
-    $("#hero").innerHTML = `
-      ${charts.ring(ringSegs, { size: 148, stroke: 16, center: pct(rate), caption: "completion" })}
-      <div class="hero-text">
-        <div class="eyebrow">Completion rate · ${esc(periodLabel())}</div>
-        <div class="hero-big">${fmt(done)} <span>of ${fmt(withTarget)}</span></div>
-        <p>targeted activity lines are <b>Nakdeng</b>, <b>Makmakdeng</b> or <b>Daan makdeng</b> — at least 50% of target reached.</p>
-        <p class="muted">${fmt(sum(rows, "entryCount"))} sheet rows in view${
-          noTarget
-            ? ` · <button type="button" class="linkish" data-level="${STATUS.NO_TARGET}">${fmt(noTarget)} line${noTarget === 1 ? "" : "s"} with no target</button> not counted`
-            : ""
-        }</p>
-      </div>`;
-
-    $("#levels").innerHTML = LEVELS.filter((l) => l.key !== STATUS.NO_TARGET)
-      .map(
-        (l) => `
-        <button type="button" class="card level${state.filters.status === l.key ? " on" : state.filters.status ? " dim" : ""}" data-level="${l.key}" style="--lvl:${l.color}"
-          aria-pressed="${state.filters.status === l.key}" title="Show only ${esc(l.name)} lines">
-          <span class="lv-range">${l.range}</span>
-          <span class="lv-name">${esc(l.name)}</span>
-          <span class="lv-en">${esc(l.english)}</span>
-          <span class="lv-count">${fmt(c[l.key])}</span>
-          <span class="lv-share"><span class="lv-bar"><i style="width:${withTarget ? (c[l.key] / withTarget) * 100 : 0}%"></i></span>${share(c[l.key], withTarget)} of targeted lines</span>
-        </button>`
-      )
-      .join("");
-  }
-
   // Share of a total; tiny non-zero shares read "<1%" instead of "0%".
   const share = (n, d) => (!d ? "—" : n && n / d < 0.01 ? "<1%" : pct(n / d));
+  const meter = (acc, target, color) =>
+    `<div class="meter" aria-hidden="true"><span style="flex:${target ? Math.min(acc, target) : 0};background:${color}"></span><span style="flex:${Math.max((target || 0) - acc, 0)};background:transparent"></span></div>`;
 
-  function progress(acc, target, color) {
-    const p = target ? acc / target : null;
-    return `<div class="prog" title="${p == null ? "No target" : pct(p) + " of target"}"><i style="width:${p == null ? 0 : Math.min(p, 1) * 100}%;background:${color}"></i></div>`;
+  function renderKpis(rows) {
+    const c = levelCounts(rows);
+    const { rate, done, withTarget } = rateOf(c);
+    const noTarget = c[STATUS.NO_TARGET];
+    const meterSegs = LEVELS.filter((l) => l.key !== STATUS.NO_TARGET && c[l.key])
+      .map((l) => `<span style="flex:${c[l.key]};background:${l.color}" title="${esc(l.name)}: ${c[l.key]}"></span>`)
+      .join("");
+
+    const tile = (l) => `
+      <div class="card tile${state.filters.status === l.key ? " on" : ""}" data-level="${l.key}" role="button" tabindex="0" title="Show only ${esc(l.name)} lines"
+        style="cursor:pointer${state.filters.status && state.filters.status !== l.key ? ";opacity:.55" : ""}${state.filters.status === l.key ? `;box-shadow:inset 0 -3px 0 ${l.color}` : ""}">
+        <div class="label"><span class="key" style="background:${l.color}"></span>${esc(l.name)} <small>${esc(l.english)} · ${l.range}</small></div>
+        <div class="value">${fmt(c[l.key])}</div>
+        <div class="note">${share(c[l.key], withTarget)} of targeted lines</div>
+      </div>`;
+
+    $("#kpis").innerHTML = `
+      <div class="card tile hero">
+        <div class="label">Completion rate · ${esc(periodLabel())}</div>
+        <div class="value">${pct(rate)}</div>
+        <div class="note"><b>${fmt(done)}</b> of ${fmt(withTarget)} targeted activity lines are Nakdeng, Makmakdeng or Daan makdeng (50% or more of target)${
+          noTarget ? ` · <button type="button" class="linkish" data-level="${STATUS.NO_TARGET}">${fmt(noTarget)} with no target</button> not counted` : ""
+        }</div>
+        <div class="meter" aria-hidden="true">${meterSegs}</div>
+      </div>
+      ${LEVELS.filter((l) => l.key !== STATUS.NO_TARGET).map(tile).join("")}`;
   }
 
-  function renderBeneficiaries(rows) {
+  function renderKpis2(rows) {
     const t = sum(rows, "targetBeneficiaries"), a = sum(rows, "beneficiaries");
     const tm = sum(rows, "targetMale"), tf = sum(rows, "targetFemale");
     const am = sum(rows, "male"), af = sum(rows, "female");
     const tg = sum(rows, "targetGroups"), ag = sum(rows, "groups");
-    const ratio = (x, y) => (y ? pct(x / y) : "—");
-    const row = (label, cls, acc, target) => `
-      <div class="ben-line ${cls}">
-        <span class="ben-k"><i></i>${label}</span>
-        <span class="ben-v"><b>${fmt(acc)}</b> / ${fmt(target)}</span>
-        <span class="ben-p">${ratio(acc, target)}</span>
-        ${progress(acc, target, `var(--${cls})`)}
-      </div>`;
-    const split = am + af;
-    $("#beneficiaries").innerHTML = `
-      <div class="ben-col">
-        <div class="ben-head">
-          <span class="ben-title">Individuals</span>
-          <span class="ben-big">${fmt(a)}</span>
-          <span class="ben-of">of ${fmt(t)} target · <b>${ratio(a, t)}</b></span>
-        </div>
-        ${progress(a, t, "var(--brand)")}
-        <div class="ben-lines">
-          <div class="ben-cap"><span>Sex</span><span>Accomplished / target</span><span>%</span></div>
-          ${row("Male", "male", am, tm)}
-          ${row("Female", "female", af, tf)}
-        </div>
-        ${
-          split
-            ? `<div class="sexbar" title="Share of accomplished individuals"><span class="male" style="flex:${am}">${pct(am / split)} M</span><span class="female" style="flex:${af}">${pct(af / split)} F</span></div>`
-            : ""
-        }
+    const ratio = (x, y) => (y ? pct(x / y) + " of target" : "no target entered");
+    const sexRow = (label, cls, acc, target) => `
+      <div class="ben-row ${cls}"><span class="k"><i></i>${label}</span><span class="v"><b>${fmt(acc)}</b> / ${fmt(target)}</span><span class="p">${
+        target ? pct(acc / target) : "—"
+      }</span>${meter(acc, target, `var(--${cls})`)}</div>`;
+
+    $("#kpis2").innerHTML = `
+      <div class="card tile">
+        <div class="label">Amount (₱) — total target</div>
+        <div class="value">${peso(sum(rows, "targetAmount"))}</div>
+        <div class="note">Target amount of the activity lines in view · ${esc(periodLabel().toLowerCase())}</div>
       </div>
-      <div class="ben-col">
-        <div class="ben-head">
-          <span class="ben-title">Groups / associations</span>
-          <span class="ben-big">${fmt(ag)}</span>
-          <span class="ben-of">of ${fmt(tg)} target · <b>${ratio(ag, tg)}</b></span>
+      <div class="card tile">
+        <div class="label">Beneficiaries served — individuals</div>
+        <div class="value">${fmt(a)}</div>
+        <div class="note">of ${fmt(t)} target · ${ratio(a, t)}</div>
+        <div class="ben-rows">
+          ${sexRow("Male", "male", am, tm)}
+          ${sexRow("Female", "female", af, tf)}
         </div>
-        ${progress(ag, tg, "var(--groups)")}
-        <p class="ben-note">One group can be served by more than one activity, so it may be counted more than once.</p>
+      </div>
+      <div class="card tile">
+        <div class="label">Beneficiaries served — groups</div>
+        <div class="value">${fmt(ag)}</div>
+        <div class="note">of ${fmt(tg)} target · ${ratio(ag, tg)}</div>
+        ${meter(ag, tg, "var(--series-1)")}
+        <div class="note" style="margin-top:8px">One group can be served by more than one activity, so it may be counted more than once.</div>
       </div>`;
-  }
-
-  function renderAmount(rows) {
-    const total = sum(rows, "targetAmount");
-    const byProg = new Map();
-    rows.forEach((r) => byProg.set(r.banner, (byProg.get(r.banner) || 0) + (r.targetAmount || 0)));
-    const top = [...byProg.entries()].filter(([, v]) => v).sort((a, b) => b[1] - a[1]);
-    const shown = top.slice(0, 5);
-    const rest = top.slice(5).reduce((n, [, v]) => n + v, 0);
-    $("#amount").innerHTML = `
-      <div class="amt-big">${peso(total)}</div>
-      <div class="amt-sub">Total target amount · ${esc(periodLabel().toLowerCase())}</div>
-      ${
-        shown.length > 1
-          ? `<div class="amt-list">${shown
-              .map(
-                ([k, v]) => `<div class="amt-row"><span class="amt-k">${progIcon(k)}${esc(progMeta(k).label)}</span><span class="amt-bar"><i style="width:${
-                  (v / shown[0][1]) * 100
-                }%"></i></span><span class="amt-v">${pesoShort(v)}</span></div>`
-              )
-              .join("")}${rest ? `<div class="amt-row other"><span class="amt-k">Other programs</span><span></span><span class="amt-v">${pesoShort(rest)}</span></div>` : ""}</div>`
-          : ""
-      }`;
-  }
-
-  function renderPrograms() {
-    const rows = state.lines.filter((r) => matches(r, "banner"));
-    const groups = countBy(rows, "banner");
-    if (state.filters.banner && !groups.some((g) => g.key === state.filters.banner)) {
-      groups.push({ key: state.filters.banner, label: state.filters.banner, counts: {}, total: 0 });
-    }
-    $("#programs").innerHTML = groups.length
-      ? groups
-          .map((g) => {
-            const m = progMeta(g.key);
-            const { rate, done, withTarget } = rateOf(g.counts);
-            const on = state.filters.banner === g.key;
-            return `<button type="button" class="prog-card${on ? " on" : ""}${state.filters.banner && !on ? " dim" : ""}" data-program="${esc(g.key)}" aria-pressed="${on}" title="${esc(m.full)}">
-              <span class="pc-top"><span class="pc-ico">${icon(m.icon)}</span><span class="pc-name">${esc(m.label)}<small>${esc(m.full !== m.label ? m.full : "")}</small></span></span>
-              <span class="pc-rate">${pct(rate)}</span>
-              <span class="pc-bar">${SEGS.filter((s) => g.counts[s.key])
-                .map((s) => `<i style="flex:${g.counts[s.key]};background:${s.color}"></i>`)
-                .join("")}</span>
-              <span class="pc-foot">${fmt(done)} of ${fmt(withTarget)} lines at 50%+</span>
-            </button>`;
-          })
-          .join("")
-      : `<div class="empty">No items match the current filters.</div>`;
   }
 
   function renderMonths(rows) {
@@ -549,8 +471,6 @@
       ],
       {
         ariaLabel: "Target and accomplished quantity by month",
-        width: 1180,
-        height: 300,
         tipFooter: (d) =>
           `<div class="t-row t-foot"><span>Accomplished vs. target</span><b>${d.values.target ? pct(d.values.accomplishment / d.values.target) : "—"}</b></div>`,
       }
@@ -928,13 +848,16 @@
       if (!b) return;
       b.dataset.clear === "*" ? clearAll() : clearOne(b.dataset.clear);
     });
-    document.querySelector(".overview").addEventListener("click", (e) => {
+    $("#kpis").addEventListener("click", (e) => {
       const b = e.target.closest("[data-level]");
       if (b) toggleFilter("status", b.dataset.level);
     });
-    $("#programs").addEventListener("click", (e) => {
-      const b = e.target.closest("[data-program]");
-      if (b) toggleFilter("banner", b.dataset.program);
+    $("#kpis").addEventListener("keydown", (e) => {
+      const b = e.target.closest(".tile[data-level]");
+      if (b && (e.key === "Enter" || e.key === " ")) {
+        e.preventDefault();
+        toggleFilter("status", b.dataset.level);
+      }
     });
     $("#month-unit").addEventListener("change", (e) => {
       state.monthUnit = e.target.value;

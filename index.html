@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FOD Monitoring Dashboard</title>
-  <link rel="stylesheet" href="assets/css/styles.css?v=9">
+  <link rel="stylesheet" href="assets/css/styles.css?v=10">
   <script>if (localStorage.getItem("fod-theme") === "dark") document.documentElement.dataset.theme = "dark";</script>
 </head>
 <body>
   <section id="login" class="login" hidden>
     <form id="login-form" class="login-card" autocomplete="on">
       <div class="login-brand">
-        <img src="assets/img/da-da-car-logo.png?v=9" alt="Department of Agriculture and DA – Cordillera Administrative Region logos">
+        <img src="assets/img/da-da-car-logo.png?v=10" alt="Department of Agriculture and DA – Cordillera Administrative Region logos">
         <span class="org">Department of Agriculture · Cordillera Administrative Region</span>
         <h1>FOD Monitoring Dashboard</h1>
         <p>Sign in to continue</p>
@@ -29,17 +29,9 @@
 
   <div id="app" hidden>
   <header class="appbar">
-    <svg class="terraces" viewBox="0 0 600 120" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
-      <path d="M0 96c80-14 150-12 230-2s170 12 250-6 120-10 120-10"/>
-      <path d="M40 78c70-16 140-14 210-4s160 10 230-8 120-12 120-12"/>
-      <path d="M90 60c60-16 120-15 190-6s140 8 200-10 120-14 120-14"/>
-      <path d="M150 43c50-14 100-14 160-6s120 6 170-10 120-16 120-16"/>
-      <path d="M215 27c45-12 85-12 135-6s95 4 140-10 110-16 110-16"/>
-      <path d="M280 12c35-9 70-9 110-4s80 2 115-8 95-14 95-14"/>
-    </svg>
-    <div class="appbar-inner">
+    <div class="wrap appbar-inner">
       <div class="brand">
-        <img class="brand-logo" src="assets/img/da-da-car-logo.png?v=9" alt="Department of Agriculture and DA – Cordillera Administrative Region logos" onerror="this.hidden=true">
+        <img class="brand-logo" src="assets/img/da-da-car-logo.png?v=10" alt="Department of Agriculture and DA – Cordillera Administrative Region logos" onerror="this.hidden=true">
         <div class="brand-text">
           <span class="org">Department of Agriculture · Cordillera Administrative Region</span>
           <h1 id="title">FOD Monitoring Dashboard</h1>
@@ -93,80 +85,58 @@
       <div id="message" class="notice" role="status" hidden></div>
 
       <div id="main">
-        <div class="topline">
+        <section class="toolbar" aria-label="Data">
           <button id="side-open" type="button" class="btn filters-btn">Filters</button>
-          <div class="topline-right">
+          <div class="toolbar-actions">
             <span id="updated" class="updated">Loading…</span>
             <button id="refresh" type="button" class="btn primary">Refresh data</button>
           </div>
-        </div>
+        </section>
 
         <div id="scope" class="scope" aria-live="polite"></div>
 
-        <section class="overview" aria-label="Completion summary">
-          <div id="hero" class="card hero"></div>
-          <div id="levels" class="levels"></div>
-        </section>
-
-        <section class="grid ben-row">
-          <article class="panel">
-            <header class="panel-head">
-              <h2>Beneficiaries served</h2>
-              <span class="scope-tag" data-scope></span>
-            </header>
-            <div id="beneficiaries" class="ben"></div>
-          </article>
-          <article class="panel amount-panel">
-            <header class="panel-head">
-              <h2>Amount (₱) — total target</h2>
-              <span class="scope-tag" data-scope></span>
-            </header>
-            <div id="amount"></div>
-          </article>
-        </section>
-
-        <section class="panel">
-          <header class="panel-head">
-            <h2>Programs at a glance</h2>
-            <span class="scope-tag" data-scope data-scope-except="banner"></span>
-          </header>
-          <p class="sub">Completion rate per program. Click a program to filter the dashboard; click it again to clear.</p>
-          <div id="programs" class="prog-grid"></div>
-        </section>
-
-        <div id="level-legend" class="level-legend"></div>
+        <section id="kpis" class="strip kpis" aria-label="Summary"></section>
+        <section id="kpis2" class="strip kpis2" aria-label="Amount and beneficiaries"></section>
 
         <section class="grid two">
           <article class="panel">
             <header class="panel-head">
-              <h2>Completion by province</h2>
+              <h2>Status by program</h2>
+              <span class="scope-tag" data-scope data-scope-except="banner"></span>
+            </header>
+            <p class="sub">Activity lines per program by completion level · completion rate at the end of each bar</p>
+            <div id="by-program"></div>
+          </article>
+          <article class="panel">
+            <header class="panel-head">
+              <h2>Status by province</h2>
               <span class="scope-tag" data-scope data-scope-except="province"></span>
             </header>
             <p class="sub">Activity lines per province by completion level · completion rate at the end of each bar</p>
             <div id="by-province"></div>
           </article>
+        </section>
+
+        <section class="grid two">
           <article class="panel">
             <header class="panel-head">
-              <h2>Completion by MFO / subprogram</h2>
+              <h2>Target vs. accomplishment quantity by month</h2>
+              <div class="head-tools">
+                <label class="inline-select">Unit <select id="month-unit"></select></label>
+                <span class="scope-tag" data-scope></span>
+              </div>
+            </header>
+            <p class="sub" id="month-sub"></p>
+            <div id="by-month" class="colchart"></div>
+          </article>
+          <article class="panel">
+            <header class="panel-head">
+              <h2>Status by MFO / subprogram</h2>
               <span class="scope-tag" data-scope data-scope-except="mfo"></span>
             </header>
             <p class="sub" id="mfo-sub"></p>
             <div id="by-mfo"></div>
           </article>
-        </section>
-
-        <section class="panel">
-          <header class="panel-head">
-            <h2>Target vs. accomplishment quantity by month</h2>
-            <div class="head-tools">
-              <label class="inline-select">Unit
-                <select id="month-unit"></select>
-              </label>
-              <span class="scope-tag" data-scope></span>
-            </div>
-          </header>
-          <p class="sub" id="month-sub"></p>
-          <div id="by-month" class="colchart"></div>
         </section>
 
         <section id="details" class="panel details">
@@ -175,14 +145,9 @@
             <span class="scope-tag" data-scope></span>
           </header>
           <div class="table-tools">
-            <div class="search">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-              <input type="search" id="q" placeholder="Search activity, code, MFO, place…" aria-label="Search monitoring details">
-            </div>
-            <label class="inline-select">Sort
-              <select id="sort-by"></select>
-            </label>
-            <button type="button" id="sort-dir" class="btn icon-btn" aria-label="Reverse sort order" title="Reverse sort order">↓</button>
+            <input type="search" id="q" placeholder="Search activity, code, MFO, place…" aria-label="Search monitoring details">
+            <select id="sort-by" aria-label="Sort by"></select>
+            <button type="button" id="sort-dir" class="btn icon-btn" aria-label="Reverse sort order">↓</button>
             <div class="seg view-toggle" role="group" aria-label="View">
               <button type="button" data-view="table" aria-pressed="true">Table</button>
               <button type="button" data-view="cards" aria-pressed="false">Cards</button>
@@ -224,7 +189,7 @@
       <ol>
         <li><b>Period</b> — whole year, a quarter or a month. It compares that period's targets with that period's accomplishments.</li>
         <li><b>Program, MFO, Province, Municipality, Completion level</b> — narrow the whole dashboard. Click a selected item again to remove it.</li>
-        <li>You can also <b>click a program card or a bar</b> in a chart to filter by it.</li>
+        <li>You can also <b>click a bar</b> in a chart to filter by it.</li>
       </ol>
       <p>The <b>Showing</b> bar always lists what is selected and stays at the top while you scroll. Click <b>×</b> on a chip to remove that filter.</p>
 
@@ -249,11 +214,11 @@
     </div>
   </dialog>
 
-  <script src="assets/js/config.js?v=9"></script>
-  <script src="assets/js/auth.js?v=9"></script>
-  <script src="assets/js/csv.js?v=9"></script>
-  <script src="assets/js/data-source.js?v=9"></script>
-  <script src="assets/js/charts.js?v=9"></script>
-  <script src="assets/js/app.js?v=9"></script>
+  <script src="assets/js/config.js?v=10"></script>
+  <script src="assets/js/auth.js?v=10"></script>
+  <script src="assets/js/csv.js?v=10"></script>
+  <script src="assets/js/data-source.js?v=10"></script>
+  <script src="assets/js/charts.js?v=10"></script>
+  <script src="assets/js/app.js?v=10"></script>
 </body>
 </html>

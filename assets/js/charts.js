@@ -143,6 +143,7 @@ window.FOD = window.FOD || {};
     }
     const max = Math.max(...rows.map((r) => r.total), 1);
     container.innerHTML =
+      legend(segs) +
       `<div class="hbars">${rows
         .map(
           (r, i) => `
@@ -155,7 +156,8 @@ window.FOD = window.FOD || {};
           <span class="total">${opts.endLabel ? opts.endLabel(r) : fmt(r.total)}</span>
         </div>`
         )
-        .join("")}</div>`;
+        .join("")}</div>` +
+      (opts.onSelect ? `<div class="hint">Click a bar to filter the dashboard by it; click again to clear.</div>` : "");
 
     container.querySelectorAll("[data-i]").forEach((el) => {
       const r = rows[+el.dataset.i];
